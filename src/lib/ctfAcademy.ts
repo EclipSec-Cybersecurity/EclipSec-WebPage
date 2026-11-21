@@ -13,8 +13,6 @@ import type { CtfResponse } from '../lib/api';
 
 export type { CtfUser, CtfLeaderboardEntry, CtfAcademyData };
 
-// ─── Country helpers (UI only) ────────────────────────────────────────────────
-
 export interface CountryInfo {
   code: string;
   name: string;
@@ -22,39 +20,29 @@ export interface CountryInfo {
 }
 
 export const COUNTRY_LIST: CountryInfo[] = [
-  { code: 'CL', name: 'Chile', flag: '🇨🇱' },
-  { code: 'AR', name: 'Argentina', flag: '🇦🇷' },
-  { code: 'PE', name: 'Perú', flag: '🇵🇪' },
-  { code: 'CO', name: 'Colombia', flag: '🇨🇴' },
-  { code: 'MX', name: 'México', flag: '🇲🇽' },
-  { code: 'ES', name: 'España', flag: '🇪🇸' },
-  { code: 'US', name: 'Estados Unidos', flag: '🇺🇸' },
-  { code: 'BR', name: 'Brasil', flag: '🇧🇷' },
-  { code: 'UY', name: 'Uruguay', flag: '🇺🇾' },
-  { code: 'BO', name: 'Bolivia', flag: '🇧🇴' },
-  { code: 'EC', name: 'Ecuador', flag: '🇪🇨' },
-  { code: 'VE', name: 'Venezuela', flag: '🇻🇪' },
-  { code: 'OTHER', name: 'Internacional', flag: '🌐' },
+  { code: 'CL', name: 'Chile', flag: 'CL' },
+  { code: 'AR', name: 'Argentina', flag: 'AR' },
+  { code: 'PE', name: 'Perú', flag: 'PE' },
+  { code: 'CO', name: 'Colombia', flag: 'CO' },
+  { code: 'MX', name: 'México', flag: 'MX' },
+  { code: 'ES', name: 'España', flag: 'ES' },
+  { code: 'US', name: 'Estados Unidos', flag: 'US' },
+  { code: 'BR', name: 'Brasil', flag: 'BR' },
+  { code: 'UY', name: 'Uruguay', flag: 'UY' },
+  { code: 'BO', name: 'Bolivia', flag: 'BO' },
+  { code: 'EC', name: 'Ecuador', flag: 'EC' },
+  { code: 'VE', name: 'Venezuela', flag: 'VE' },
+  { code: 'OTHER', name: 'Internacional', flag: 'INTL' },
 ];
 
 export const getCountryFlag = (code?: string): string => {
-  if (!code) return '🇨🇱';
-  const upper = code.toUpperCase();
+  if (!code) return 'CL';
+  const upper = code.trim().toUpperCase();
   const match = COUNTRY_LIST.find((c) => c.code === upper);
   if (match) return match.flag;
-
-  if (upper.length === 2) {
-    try {
-      const codePoints = upper.split('').map((char) => 127397 + char.charCodeAt(0));
-      return String.fromCodePoint(...codePoints);
-    } catch {
-      return '🌐';
-    }
-  }
-  return '🌐';
+  if (/^[A-Z]{2}$/.test(upper)) return upper;
+  return 'INTL';
 };
-
-// ─── Operation result wrapper ─────────────────────────────────────────────────
 
 export interface ApiOperationResult<T = unknown> {
   ok: boolean;
@@ -62,23 +50,21 @@ export interface ApiOperationResult<T = unknown> {
   data?: T;
 }
 
-// ─── Academy actions ──────────────────────────────────────────────────────────
-
 export const getAcademyState = async (): Promise<CtfAcademyData> => {
   if (!isLoggedIn()) {
-    return { session: null, currentUser: null, leaderboard: [], participants: 0 };
+    return { session: null, currentUser: null, leaderboard: [], participants: 0, challenges: [] };
   }
 
   try {
     return await getState();
   } catch {
-    // Backend unreachable — return cached user if available
     const cached = getStoredUser();
     return {
-      session: cached ? { username: cached.username, role: 'player' } : null,
+      session: cached ? { username: cached.username, role: cached.role || 'player' } : null,
       currentUser: cached,
       leaderboard: [],
       participants: 0,
+      challenges: [],
     };
   }
 };
@@ -121,8 +107,6 @@ export const logoutAcademy = async (): Promise<void> => {
   await logout();
 };
 
-// ─── Formatting helpers ───────────────────────────────────────────────────────
-
 export const formatDuration = (durationMs: number): string => {
   const totalSeconds = Math.max(0, Math.floor(durationMs / 1000));
   const hours = Math.floor(totalSeconds / 3600);
@@ -137,7 +121,6 @@ export const formatDuration = (durationMs: number): string => {
 export const formatDate = (value: number | string | null | undefined): string => {
   if (value === null || value === undefined || value === '') return '—';
 
-  // Accept epoch milliseconds (number or numeric string) and ISO date strings.
   let date: Date;
   if (typeof value === 'number') {
     date = new Date(value);
@@ -155,5 +138,3 @@ export const formatDate = (value: number | string | null | undefined): string =>
     minute: '2-digit',
   });
 };
-
-export { updateProfile, generateAdminToken, redeemAdminToken } from '../services/auth';

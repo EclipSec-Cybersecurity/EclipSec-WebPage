@@ -155,6 +155,26 @@ describe('CTF Catalog Service (src/services/ctfCatalog.ts)', () => {
     expect(challenge.id).toBe('WEB-SQLI-001');
   });
 
+  it('accepts a detail response matched by slug when id is a backend UUID', async () => {
+    stubFetch({
+      ...SEED_CHALLENGE,
+      id: '9d8e7f6a-1111-2222-3333-444455556666',
+      slug: 'web-001',
+      target_url: 'https://labs.ctf-academia.example.com/web-001/',
+      hints: 'Revisa los comentarios del HTML.',
+      solves_count: 7,
+      is_solved: true,
+    });
+
+    const challenge = await getChallenge('web-001');
+    expect(challenge.id).toBe('9d8e7f6a-1111-2222-3333-444455556666');
+    expect(challenge.slug).toBe('web-001');
+    expect(challenge.target_url).toBe('https://labs.ctf-academia.example.com/web-001/');
+    expect(challenge.hints).toBe('Revisa los comentarios del HTML.');
+    expect(challenge.solves_count).toBe(7);
+    expect(challenge.is_solved).toBe(true);
+  });
+
   it('normalizeChallenge rejects non-object input', () => {
     expect(normalizeChallenge(null)).toBeNull();
     expect(normalizeChallenge([SEED_CHALLENGE])).toBeNull();

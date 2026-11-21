@@ -1,27 +1,43 @@
 import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest';
-import { register, login, logout, getStoredUser, isLoggedIn, getUserProfile } from '../../services/auth';
-import { getChallenges, getRecentChallenges, getChallengeCategories, submitFlag } from '../../services/challenges';
+import {
+  register,
+  login,
+  logout,
+  getState,
+  getStoredUser,
+  isLoggedIn,
+  getUserProfile,
+} from '../../services/auth';
+import {
+  getChallenges,
+  getRecentChallenges,
+  getChallengeCategories,
+  submitFlag,
+} from '../../services/challenges';
 import { getLeaderboard, getCountryStats } from '../../services/leaderboard';
+import { CSRF_COOKIE_NAME, clearCsrfCookie } from '../../lib/api';
 
 describe('Auth Service (src/services/auth.ts)', () => {
   beforeEach(() => {
     localStorage.clear();
+    clearCsrfCookie();
     vi.restoreAllMocks();
   });
 
   afterEach(() => {
     localStorage.clear();
+    clearCsrfCookie();
   });
 
-  it('performs registration successfully via CTF adapter', async () => {
+  it('performs registration using HttpOnly session flow without storing tokens', async () => {
     const mockCtfResponse = {
       ok: true,
       message: 'Registro exitoso',
-      token: 'jwt-token-reg',
       data: {
         currentUser: {
           id: 'usr-1',
           username: 'hacker1',
+          email: 'hacker1@example.com',
           nationality: 'CL',
           role: 'user',
           score: 0,
@@ -46,19 +62,25 @@ describe('Auth Service (src/services/auth.ts)', () => {
     expect(res.ok).toBe(true);
     expect(mockFetch).toHaveBeenCalledWith(
       expect.stringContaining('/api/ctf-academy'),
-      expect.objectContaining({ method: 'POST' })
+      expect.objectContaining({
+        method: 'POST',
+        credentials: 'include',
+      })
     );
+    expect(localStorage.getItem('eclipsec_token')).toBeNull();
+    expect(getStoredUser()?.username).toBe('hacker1');
+    expect(getStoredUser()?.email).toBeUndefined();
   });
 
-  it('performs login, saves token and user in localStorage', async () => {
+  it('performs login via session cookies and stores only non-sensitive profile metadata', async () => {
     const mockAuthResponse = {
       ok: true,
       message: 'Login exitoso',
-      token: 'jwt-access-token-xyz',
       data: {
         currentUser: {
           id: 'usr-1',
           username: 'hacker1',
+          email: 'private@example.com',
           nationality: 'CL',
           role: 'user',
           score: 100,
@@ -82,10 +104,30 @@ describe('Auth Service (src/services/auth.ts)', () => {
     });
 
     expect(isLoggedIn()).toBe(true);
+    expect(localStorage.getItem('eclipsec_token')).toBeNull();
     expect(getStoredUser()?.username).toBe('hacker1');
+    expect(getStoredUser()?.email).toBeUndefined();
   });
 
-  it('fetches user profile from GET /api/v1/users/{username}/profile', async () => {
+  it('clears cached user when getState confirms no active backend session', async () => {
+    localStorage.setItem('eclipsec_ctf_user', JSON.stringify({ id: 'u1', username: 'stale' }));
+    const mockFetch = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        ok: true,
+        message: 'Estado cargado.',
+        data: { session: null, currentUser: null, leaderboard: [], participants: 0 },
+      }),
+    });
+    vi.stubGlobal('fetch', mockFetch);
+
+    const state = await getState();
+    expect(state.currentUser).toBeNull();
+    expect(getStoredUser()).toBeNull();
+  });
+
+  it('fetches user profile from GET /api/v1/users/{username}/profile with cookies', async () => {
     const mockProfile = {
       username: 'hacker1',
       role: 'user',
@@ -100,7 +142,12 @@ describe('Auth Service (src/services/auth.ts)', () => {
         crypto: { count: 1, points: 50 },
       },
       recentSolves: [
-        { challenge_title: 'Sanitizer Web', category: 'WEB', points: 100, solved_at: '1723701000000' },
+        {
+          challenge_title: 'Sanitizer Web',
+          category: 'WEB',
+          points: 100,
+          solved_at: '1723701000000',
+        },
       ],
     };
 
@@ -116,10 +163,14 @@ describe('Auth Service (src/services/auth.ts)', () => {
     expect(userProfile.score).toBe(150);
     expect(userProfile.rankName).toBe('Hacker');
     expect(userProfile.globalRank).toBe(3);
+
+    const requestInit = mockFetch.mock.calls[0][1] as RequestInit;
+    expect(requestInit.credentials).toBe('include');
+    expect((requestInit.headers as Headers).get('Authorization')).toBeNull();
   });
 
-  it('clears credentials on logout', async () => {
-    localStorage.setItem('eclipsec_token', 'sample-token');
+  it('sends CSRF token on logout and clears cookies and local user state', async () => {
+    document.cookie = `${CSRF_COOKIE_NAME}=csrf-logout-token; path=/`;
     localStorage.setItem('eclipsec_ctf_user', JSON.stringify({ username: 'test' }));
 
     const mockFetch = vi.fn().mockResolvedValue({
@@ -130,6 +181,10 @@ describe('Auth Service (src/services/auth.ts)', () => {
     vi.stubGlobal('fetch', mockFetch);
 
     await logout();
+
+    const requestInit = mockFetch.mock.calls[0][1] as RequestInit;
+    expect(requestInit.credentials).toBe('include');
+    expect((requestInit.headers as Headers).get('X-CSRF-Token')).toBe('csrf-logout-token');
     expect(isLoggedIn()).toBe(false);
     expect(getStoredUser()).toBeNull();
   });

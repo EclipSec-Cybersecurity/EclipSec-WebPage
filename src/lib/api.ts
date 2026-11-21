@@ -1,27 +1,43 @@
 import { SITE_CONFIG } from '../config/site';
 
-const TOKEN_KEY = 'eclipsec_token';
-const USER_KEY = 'eclipsec_user';
+export const CSRF_COOKIE_NAME = 'eclipsec_csrf';
+const USER_STORAGE_KEY = 'eclipsec_ctf_user';
+const LEGACY_TOKEN_KEY = 'eclipsec_token';
+const LEGACY_USER_KEY = 'eclipsec_user';
+const MUTATING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
-export const getAuthToken = (): string | null => {
-  if (typeof window === 'undefined') return null;
-  return localStorage.getItem(TOKEN_KEY);
-};
+export function getCsrfToken(): string | null {
+  if (typeof document === 'undefined') return null;
+  const cookies = document.cookie ? document.cookie.split(';') : [];
+  const prefix = `${CSRF_COOKIE_NAME}=`;
 
-export const setAuthToken = (token: string | null): void => {
-  if (typeof window === 'undefined') return;
-  if (token) {
-    localStorage.setItem(TOKEN_KEY, token);
-  } else {
-    localStorage.removeItem(TOKEN_KEY);
+  for (const cookie of cookies) {
+    const trimmed = cookie.trim();
+    if (trimmed.startsWith(prefix)) {
+      const rawValue = trimmed.slice(prefix.length);
+      try {
+        return rawValue ? decodeURIComponent(rawValue) : null;
+      } catch {
+        return rawValue || null;
+      }
+    }
   }
-};
+  return null;
+}
 
-export const removeAuthData = (): void => {
-  if (typeof window === 'undefined') return;
-  localStorage.removeItem(TOKEN_KEY);
-  localStorage.removeItem(USER_KEY);
-};
+export function clearCsrfCookie(): void {
+  if (typeof document === 'undefined') return;
+  document.cookie = `${CSRF_COOKIE_NAME}=; Max-Age=0; path=/; SameSite=Lax`;
+}
+
+export function removeAuthData(): void {
+  if (typeof window !== 'undefined') {
+    localStorage.removeItem(USER_STORAGE_KEY);
+    localStorage.removeItem(LEGACY_TOKEN_KEY);
+    localStorage.removeItem(LEGACY_USER_KEY);
+  }
+  clearCsrfCookie();
+}
 
 export function getApiBaseUrl(): string {
   const envUrl =
@@ -34,26 +50,43 @@ export function getApiBaseUrl(): string {
   return envUrl.replace(/\/+$/, '');
 }
 
+function buildRequestHeaders(method: string, extraHeaders?: HeadersInit): Headers {
+  const headers = new Headers(extraHeaders);
+  if (!headers.has('Content-Type')) {
+    headers.set('Content-Type', 'application/json');
+  }
+
+  if (MUTATING_METHODS.has(method.toUpperCase()) && !headers.has('X-CSRF-Token')) {
+    const csrfToken = getCsrfToken();
+    if (csrfToken) {
+      headers.set('X-CSRF-Token', csrfToken);
+    }
+  }
+
+  headers.delete('Authorization');
+  return headers;
+}
+
 export async function apiRequest<T>(
   endpoint: string,
   options: RequestInit = {}
 ): Promise<T> {
   const baseUrl = getApiBaseUrl();
-  const token = getAuthToken();
-
+  const method = (options.method ?? 'GET').toUpperCase();
   const formattedEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
   const fullUrl = baseUrl ? `${baseUrl}${formattedEndpoint}` : formattedEndpoint;
-
-  const headers: HeadersInit = {
-    'Content-Type': 'application/json',
-    ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    ...options.headers,
-  };
+  const headers = buildRequestHeaders(method, options.headers);
 
   const response = await fetch(fullUrl, {
     ...options,
+    method,
+    credentials: 'include',
     headers,
   });
+
+  if (response.status === 401) {
+    removeAuthData();
+  }
 
   if (!response.ok) {
     const errorBody = await response.json().catch(() => ({
@@ -70,39 +103,31 @@ export async function apiRequest<T>(
   return response.json() as Promise<T>;
 }
 
-/** Backend CTF response envelope */
 export interface CtfResponse<T = unknown> {
   ok: boolean;
   message: string;
-  token?: string;
   data?: T;
 }
 
-/**
- * Single-endpoint wrapper for POST /api/ctf-academy.
- * All CTF backend actions go through here.
- */
 export async function ctfAction<T = unknown>(
   action: string,
   payload: Record<string, unknown> = {}
 ): Promise<CtfResponse<T>> {
   const baseUrl = getApiBaseUrl();
-  const token = getAuthToken();
-
   const url = baseUrl ? `${baseUrl}/api/ctf-academy` : '/api/ctf-academy';
-
-  const headers: HeadersInit = {
-    'Content-Type': 'application/json',
-    ...(token ? { Authorization: `Bearer ${token}` } : {}),
-  };
+  const headers = buildRequestHeaders('POST');
 
   const response = await fetch(url, {
     method: 'POST',
+    credentials: 'include',
     headers,
     body: JSON.stringify({ action, ...payload }),
   });
 
-  // The CTF backend returns JSON even on error (ok: false)
+  if (response.status === 401) {
+    removeAuthData();
+  }
+
   const json: CtfResponse<T> = await response.json();
 
   if (!response.ok && !json.ok) {

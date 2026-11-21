@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { render, screen, waitFor, within } from '../test-utils';
 import CTFLobby from '../../pages/CTFLobby';
 import type { BackendChallenge } from '../../services/challenges';
+import { CSRF_COOKIE_NAME, clearCsrfCookie } from '../../lib/api';
 
 const mocks = vi.hoisted(() => ({
   getChallenges: vi.fn(),
@@ -50,7 +51,12 @@ const cardTitles = () =>
 describe('CTFLobby page', () => {
   beforeEach(() => {
     localStorage.clear();
-    localStorage.setItem('eclipsec_token', 'test-token');
+    clearCsrfCookie();
+    document.cookie = `${CSRF_COOKIE_NAME}=test-csrf-token; path=/`;
+    localStorage.setItem(
+      'eclipsec_ctf_user',
+      JSON.stringify({ id: 'u', username: 'neo', role: 'user', nationality: 'CL', score: 100 })
+    );
     vi.clearAllMocks();
     mocks.getChallenges.mockResolvedValue(CHALLENGES);
     mocks.getRecentChallenges.mockResolvedValue([]);
@@ -190,6 +196,7 @@ describe('CTFLobby page', () => {
 
   it('does not fetch anything when there is no session', async () => {
     localStorage.clear();
+    clearCsrfCookie();
     render(<CTFLobby />);
 
     await waitFor(() => expect(mocks.getChallenges).not.toHaveBeenCalled());

@@ -157,13 +157,14 @@ const CTFProfile = () => {
   }
 
   // Active display user (either fetched profile or logged in user fallback)
-  const displayUser = profileData || (currentUser ? {
+  const displayUser: UserProfileResponse | null = profileData || (currentUser ? {
     username: currentUser.username,
     role: currentUser.role || 'user',
     nationality: currentUser.nationality || 'CL',
     score: currentUser.score || 0,
     rankName: currentUser.rankName || 'Noob',
     globalRank: currentUser.globalRank ?? currentUser.global_rank ?? null,
+    global_rank: currentUser.global_rank ?? currentUser.globalRank ?? null,
     solvesCount: currentUser.solvesCount ?? currentUser.solves_count ?? 0,
     createdAt: currentUser.createdAt || currentUser.created_at,
     description: currentUser.description,
@@ -185,7 +186,7 @@ const CTFProfile = () => {
     );
   }
 
-  const rawGlobalRank = displayUser.globalRank ?? (displayUser as any).global_rank;
+  const rawGlobalRank = displayUser.globalRank ?? displayUser.global_rank;
   const displayRank = typeof rawGlobalRank === 'number'
     ? `#${rawGlobalRank}`
     : (rawGlobalRank || 'Sin clasificar');

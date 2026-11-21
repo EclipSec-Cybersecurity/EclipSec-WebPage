@@ -78,8 +78,8 @@ const CTFChallengeCatalog = () => {
       )}
 
       <p className="mt-8 text-xs text-gray-500 leading-relaxed">
-        Esta versión del catálogo es sólo informativa: el envío de flags y las instancias remotas
-        todavía no están disponibles. Los challenges se resuelven localmente con la EclipSec CLI.
+        Explora los challenges disponibles, inicia su entorno local mediante la EclipSec CLI o accede
+        al detalle de cada reto para abrir su laboratorio web y validar la flag contra el servidor.
       </p>
     </CtfPageShell>
   );

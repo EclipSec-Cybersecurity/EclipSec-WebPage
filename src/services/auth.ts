@@ -1,4 +1,10 @@
-import { ctfAction, apiRequest, setAuthToken, removeAuthData, getAuthToken, type CtfResponse } from '../lib/api';
+import {
+  apiRequest,
+  ctfAction,
+  getCsrfToken,
+  removeAuthData,
+  type CtfResponse,
+} from '../lib/api';
 
 export interface CtfUser {
   id: string;
@@ -66,10 +72,32 @@ export interface CtfAcademyData {
   currentUser: CtfUser | null;
   leaderboard: CtfLeaderboardEntry[];
   participants: number;
-  challenges: any[];
+  challenges?: unknown[];
 }
 
 const USER_STORAGE_KEY = 'eclipsec_ctf_user';
+
+function toPublicStoredUser(user: CtfUser): CtfUser {
+  return {
+    id: user.id,
+    username: user.username,
+    nationality: user.nationality,
+    score: user.score,
+    role: user.role,
+    rankName: user.rankName,
+    globalRank: user.globalRank,
+    global_rank: user.global_rank,
+    solvesCount: user.solvesCount,
+    solves_count: user.solves_count,
+    last_connected_at: user.last_connected_at,
+    createdAt: user.createdAt,
+    created_at: user.created_at,
+    startedAt: user.startedAt,
+    completedChallengeIds: user.completedChallengeIds,
+    completionTimes: user.completionTimes,
+    description: user.description,
+  };
+}
 
 export function getStoredUser(): CtfUser | null {
   if (typeof window === 'undefined') return null;
@@ -85,14 +113,14 @@ export function getStoredUser(): CtfUser | null {
 function storeUser(user: CtfUser | null): void {
   if (typeof window === 'undefined') return;
   if (user) {
-    localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(user));
+    localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(toPublicStoredUser(user)));
   } else {
     localStorage.removeItem(USER_STORAGE_KEY);
   }
 }
 
 export function isLoggedIn(): boolean {
-  return Boolean(getAuthToken());
+  return Boolean(getStoredUser() || getCsrfToken());
 }
 
 export async function login(credentials: {
@@ -104,9 +132,6 @@ export async function login(credentials: {
     password: credentials.password,
   });
 
-  if (result.token) {
-    setAuthToken(result.token);
-  }
   if (result.data?.currentUser) {
     storeUser(result.data.currentUser);
   }
@@ -122,9 +147,6 @@ export async function register(credentials: {
 }): Promise<CtfResponse<CtfAcademyData>> {
   const result = await ctfAction<CtfAcademyData>('register', credentials);
 
-  if (result.token) {
-    setAuthToken(result.token);
-  }
   if (result.data?.currentUser) {
     storeUser(result.data.currentUser);
   }
@@ -135,8 +157,9 @@ export async function register(credentials: {
 export async function logout(): Promise<void> {
   try {
     await ctfAction('logout');
-  } catch {}
-  finally {
+  } catch {
+    // Clear local session state even if network revocation fails
+  } finally {
     removeAuthData();
     storeUser(null);
   }
@@ -146,34 +169,20 @@ export async function getState(): Promise<CtfAcademyData> {
   const result = await ctfAction<CtfAcademyData>('state');
   if (result.data?.currentUser) {
     storeUser(result.data.currentUser);
+  } else {
+    storeUser(null);
   }
-  return result.data ?? { session: null, currentUser: null, leaderboard: [], participants: 0, challenges: [] };
-}
-export async function updateProfile(description: string): Promise<CtfResponse<CtfAcademyData>> {
-  const result = await ctfAction<CtfAcademyData>('update_profile', { description });
-  if (result.data?.currentUser) {
-    storeUser(result.data.currentUser);
-  }
-  return result;
+  return (
+    result.data ?? {
+      session: null,
+      currentUser: null,
+      leaderboard: [],
+      participants: 0,
+      challenges: [],
+    }
+  );
 }
 
-export async function generateAdminToken(): Promise<CtfResponse<{token: string}>> {
-  return await ctfAction<{token: string}>('generate_admin_token');
-}
-
-export async function redeemAdminToken(token: string): Promise<CtfResponse<CtfAcademyData>> {
-  const result = await ctfAction<CtfAcademyData>('redeem_admin_token', { token });
-  if (result.data?.currentUser) {
-    storeUser(result.data.currentUser);
-  }
-  return result;
-}
-
-/**
- * Fetch detailed user profile info, category breakdown, and recent solves.
- * GET /api/v1/users/{username}/profile
- */
 export async function getUserProfile(username: string): Promise<UserProfileResponse> {
   return apiRequest<UserProfileResponse>(`/api/v1/users/${encodeURIComponent(username)}/profile`);
 }
-

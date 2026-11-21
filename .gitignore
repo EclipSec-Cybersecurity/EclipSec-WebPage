@@ -32,3 +32,13 @@ secrets.toml
 
 # Testing
 coverage
+
+# Build & static type caches
+*.tsbuildinfo
+
+# Local agent / Python tooling
+.atl/
+.venv/
+venv/
+__pycache__/
+*.py[cod]
