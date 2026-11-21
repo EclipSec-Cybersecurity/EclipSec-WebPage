@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /ctf/lobby
+Disallow: /ctf/profile
+
+Sitemap: https://eclipsec.cl/sitemap.xml

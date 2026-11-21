@@ -1,6 +1,5 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { motion } from 'framer-motion';
 import {
   ArrowLeft,
   CheckCircle2,
@@ -19,17 +18,15 @@ import { CtfPageShell } from '../components/ctf/CtfPageShell';
 import { CtfCliCallout } from '../components/ctf/CtfCliCallout';
 import { CategoryBadge, DifficultyBadge } from '../components/ctf/ChallengeMetaBadges';
 import { CtfErrorState, CtfLoadingState } from '../components/ctf/CtfStateViews';
-
-const GHOST_BUTTON =
-  'inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition-all bg-[#00ff41]/10 border border-[#00ff41] text-[#00ff41] hover:bg-[#00ff41]/20';
+import { Button, buttonClasses, Card, Input } from '../components/ui';
 
 const isSafeHttpUrl = (url?: string): url is string =>
   Boolean(url && /^https?:\/\//i.test(url.trim()));
 
 const MetaRow = ({ label, value }: { label: string; value: string }) => (
   <div className="flex flex-wrap items-baseline gap-2 text-xs">
-    <span className="text-gray-500 uppercase tracking-widest">{label}</span>
-    <span className="font-mono text-white break-all">{value}</span>
+    <span className="text-[var(--ctf-text-muted)] uppercase tracking-wider">{label}</span>
+    <span className="font-mono text-[var(--ctf-text-primary)] break-all">{value}</span>
   </div>
 );
 
@@ -76,28 +73,26 @@ const CTFChallengeDetail = () => {
   };
 
   const header = (
-    <motion.div
-      initial={{ opacity: 0, y: -10 }}
-      animate={{ opacity: 1, y: 0 }}
-      className="flex flex-wrap items-center justify-between border-b border-[#00ff41]/20 pb-4 mb-8 gap-4"
-    >
+    <header className="flex flex-wrap items-center justify-between border-b border-[var(--ctf-border-support)] pb-4 mb-8 gap-4">
       <div className="flex items-center gap-3">
-        <div className="p-2 border-2 border-[#00ff41] rounded-lg shadow-[0_0_15px_rgba(0,255,65,0.3)]">
-          <Shield className="w-5 h-5 text-[#00ff41]" />
+        <div className="p-2 border-2 border-[var(--ctf-accent)] rounded-lg">
+          <Shield className="w-5 h-5 text-[var(--ctf-accent)]" aria-hidden="true" />
         </div>
         <div>
-          <h1 className="text-xl font-black tracking-widest uppercase text-white flex items-center gap-2">
-            {challenge?.name || 'CHALLENGE'}
-            {isSolved && <CheckCircle2 className="w-5 h-5 text-[#00ff41]" aria-label="Resuelto" />}
+          <h1 className="text-xl font-black tracking-widest uppercase text-[var(--ctf-text-primary)] flex items-center gap-2">
+            <span>{challenge?.name || 'CHALLENGE'}</span>
+            {isSolved && (
+              <CheckCircle2 className="w-5 h-5 text-[var(--ctf-accent)]" aria-label="Resuelto" />
+            )}
           </h1>
-          <p className="text-xs text-gray-400 font-mono">{challengeId || '—'}</p>
+          <p className="text-xs text-[var(--ctf-text-support)] font-mono">{challengeId || '—'}</p>
         </div>
       </div>
 
-      <Link to={NAV_ROUTES.ctfChallenges} className={GHOST_BUTTON}>
-        <ArrowLeft className="w-4 h-4" /> Volver al catálogo
+      <Link to={NAV_ROUTES.ctfChallenges} className={buttonClasses('ctf-ghost', 'sm')}>
+        <ArrowLeft className="w-4 h-4" aria-hidden="true" /> Volver al catálogo
       </Link>
-    </motion.div>
+    </header>
   );
 
   if (!challengeId) {
@@ -114,48 +109,50 @@ const CTFChallengeDetail = () => {
       {header}
 
       {loading ? (
-        <CtfLoadingState message="Cargando challenge..." />
+        <CtfLoadingState message="Cargando challenge..." cards={2} />
       ) : error ? (
         <CtfErrorState message="No fue posible cargar el challenge." onRetry={reload} />
       ) : !challenge ? (
         <CtfErrorState message="Challenge no encontrado." onRetry={reload} />
       ) : (
         <div className="flex flex-col gap-6">
-          <div className="bg-[#0a0a0a]/95 border border-[#00ff41]/20 p-4 flex flex-col rounded-2xl backdrop-blur-md shadow-[0_0_20px_rgba(0,0,0,0.8)]">
-            <div className="flex flex-wrap items-center gap-2 mb-4">
+          <Card as="article" padding="lg" className="flex flex-col gap-4">
+            <div className="flex flex-wrap items-center gap-2">
               <CategoryBadge category={challenge.category} />
               <DifficultyBadge difficulty={challenge.difficulty} />
               {challenge.points !== undefined && (
-                <span className="text-xs font-mono font-black text-[#00ff41]">
+                <span className="text-xs font-mono font-black text-[var(--ctf-accent)]">
                   +{challenge.points} PTS
                 </span>
               )}
               {challenge.solves_count !== undefined && (
-                <span className="inline-flex items-center gap-1 text-xs font-mono text-gray-400">
-                  <Users className="w-3.5 h-3.5" /> {challenge.solves_count} solves
+                <span className="inline-flex items-center gap-1 text-xs font-mono text-[var(--ctf-text-support)]">
+                  <Users className="w-4 h-4" aria-hidden="true" /> {challenge.solves_count} solves
                 </span>
               )}
               {challenge.version && (
-                <span className="text-xs font-mono text-gray-500">v{challenge.version}</span>
+                <span className="text-xs font-mono text-[var(--ctf-text-muted)]">
+                  v{challenge.version}
+                </span>
               )}
             </div>
 
-            <p className="text-sm text-gray-300 leading-relaxed">
+            <p className="text-base text-[var(--ctf-text-primary)] leading-relaxed prose-measure">
               {challenge.description || 'Este challenge todavía no tiene descripción publicada.'}
             </p>
 
             {challenge.hints && (
-              <div className="mt-4">
+              <div>
                 <button
                   type="button"
                   onClick={() => setShowHint((prev) => !prev)}
-                  className="inline-flex items-center gap-1.5 text-xs font-bold text-yellow-400 hover:text-yellow-300"
+                  className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--ctf-warning)] hover:opacity-80"
                 >
-                  <Lightbulb className="w-4 h-4" />
+                  <Lightbulb className="w-4 h-4" aria-hidden="true" />
                   {showHint ? 'Ocultar pista' : 'Ver pista'}
                 </button>
                 {showHint && (
-                  <p className="mt-2 text-xs text-yellow-200/90 bg-yellow-500/5 border border-yellow-500/30 rounded-xl p-3 leading-relaxed">
+                  <p className="mt-2 text-xs text-yellow-200 bg-yellow-500/10 border border-yellow-500/30 rounded-xl p-3 leading-relaxed prose-measure">
                     {challenge.hints}
                   </p>
                 )}
@@ -163,64 +160,67 @@ const CTFChallengeDetail = () => {
             )}
 
             {isSafeHttpUrl(challenge.target_url) && (
-              <div className="mt-4">
+              <div>
                 <a
                   href={challenge.target_url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className={GHOST_BUTTON}
+                  className={buttonClasses('ctf-ghost', 'md')}
                 >
-                  <ExternalLink className="w-4 h-4" /> Abrir laboratorio web
+                  <ExternalLink className="w-4 h-4" aria-hidden="true" /> Abrir laboratorio web
                 </a>
               </div>
             )}
 
             {(challenge.repository || challenge.path) && (
-              <div className="mt-4 pt-4 border-t border-[#00ff41]/10 flex flex-col gap-2">
+              <div className="pt-4 border-t border-[var(--ctf-border-support)] flex flex-col gap-2">
                 {challenge.repository && (
                   <MetaRow label="Repositorio" value={challenge.repository} />
                 )}
                 {challenge.path && <MetaRow label="Ruta" value={challenge.path} />}
               </div>
             )}
-          </div>
+          </Card>
 
           <CtfCliCallout challengeId={challengeRef} />
 
-          <div className="bg-[#0a0a0a]/95 border border-[#00ff41]/20 p-4 flex flex-col gap-4 rounded-2xl backdrop-blur-md shadow-[0_0_20px_rgba(0,0,0,0.8)]">
+          <Card as="section" padding="lg" className="flex flex-col gap-4">
             <div className="flex items-center gap-2">
-              <Flag className="w-4 h-4 text-[#00ff41]" />
-              <h2 className="text-sm font-black tracking-widest uppercase text-white">
+              <Flag className="w-4 h-4 text-[var(--ctf-accent)]" aria-hidden="true" />
+              <h2 className="text-sm font-black tracking-widest uppercase text-[var(--ctf-text-primary)]">
                 Enviar Flag
               </h2>
             </div>
 
             {!authenticated ? (
-              <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-gray-300">
+              <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-[var(--ctf-text-support)]">
                 <p>Inicia sesión en el portal CTF para validar tu flag y sumar puntos.</p>
-                <Link to={NAV_ROUTES.ctf} className={GHOST_BUTTON}>
+                <Link to={NAV_ROUTES.ctf} className={buttonClasses('ctf-ghost', 'md')}>
                   Iniciar sesión
                 </Link>
               </div>
             ) : (
               <form onSubmit={handleFlagSubmit} className="flex flex-col sm:flex-row gap-3">
-                <input
-                  type="text"
-                  aria-label="Flag del challenge"
-                  value={flagInput}
-                  onChange={(e) => setFlagInput(e.target.value)}
-                  placeholder="EclipSec{...}"
-                  disabled={submitting}
-                  className="flex-1 bg-black border border-[#00ff41]/30 rounded-xl px-4 py-2.5 text-sm text-white font-mono placeholder-gray-500 focus:outline-none focus:border-[#00ff41]"
-                />
-                <button
+                <div className="flex-1">
+                  <Input
+                    type="text"
+                    aria-label="Flag del challenge"
+                    value={flagInput}
+                    onChange={(e) => setFlagInput(e.target.value)}
+                    placeholder="EclipSec{...}"
+                    disabled={submitting}
+                  />
+                </div>
+                <Button
                   type="submit"
-                  disabled={submitting || !flagInput.trim()}
-                  className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold bg-[#00ff41] text-black hover:bg-[#00ff41]/85 transition-all disabled:opacity-50"
+                  variant="ctf-primary"
+                  size="lg"
+                  isLoading={submitting}
+                  disabled={!flagInput.trim()}
+                  leftIcon={<Send className="w-4 h-4" aria-hidden="true" />}
                 >
-                  <Send className="w-4 h-4" />
                   {submitting ? 'Validando...' : 'Validar flag'}
-                </button>
+                </Button>
               </form>
             )}
 
@@ -229,14 +229,14 @@ const CTFChallengeDetail = () => {
                 role="status"
                 className={`text-xs font-bold px-3 py-2 rounded-xl border ${
                   submitStatus.ok
-                    ? 'bg-[#00ff41]/10 border-[#00ff41]/40 text-[#00ff41]'
-                    : 'bg-red-950/20 border-red-500/40 text-red-400'
+                    ? 'bg-[var(--ctf-accent-surface)] border-[var(--ctf-accent-border)] text-[var(--ctf-accent)]'
+                    : 'bg-red-950/20 border-[var(--ctf-danger)]/40 text-[var(--ctf-danger)]'
                 }`}
               >
                 {submitStatus.message}
               </p>
             )}
-          </div>
+          </Card>
         </div>
       )}
     </CtfPageShell>

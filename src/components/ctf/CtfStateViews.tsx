@@ -1,16 +1,19 @@
-import { Loader2, RefreshCw, Shield } from 'lucide-react';
+import { AlertTriangle, RefreshCw, Shield } from 'lucide-react';
+import { Button, Card, SkeletonCard } from '../ui';
 
 export interface CtfLoadingStateProps {
   message?: string;
+  cards?: number;
 }
 
-export function CtfLoadingState({ message = 'Cargando ...' }: CtfLoadingStateProps) {
+export function CtfLoadingState({ message = 'Cargando ...', cards = 4 }: CtfLoadingStateProps) {
   return (
-    <div className="min-h-[50vh] flex items-center justify-center">
-      <div className="flex flex-col items-center gap-4">
-        <Loader2 className="w-10 h-10 animate-spin text-[#00ff41]" />
-        <p className="text-sm tracking-widest uppercase">{message}</p>
+    <div role="status" aria-live="polite" className="space-y-6 py-4">
+      <div className="flex items-center gap-3 text-[var(--ctf-accent)]">
+        <span className="inline-block w-2.5 h-2.5 rounded-full bg-[var(--ctf-accent)] animate-pulse" />
+        <p className="text-xs font-bold tracking-widest uppercase">{message}</p>
       </div>
+      <SkeletonCard count={cards} />
     </div>
   );
 }
@@ -23,18 +26,23 @@ export interface CtfErrorStateProps {
 export function CtfErrorState({ message, onRetry }: CtfErrorStateProps) {
   return (
     <div className="min-h-[40vh] flex items-center justify-center">
-      <div className="border border-red-500/40 bg-red-950/20 rounded-xl p-6 max-w-md w-full text-center">
-        <p className="text-red-400 font-bold">{message}</p>
+      <Card
+        role="alert"
+        padding="lg"
+        className="border-[var(--ctf-danger)]/50 bg-red-950/20 max-w-md w-full text-center space-y-4"
+      >
+        <AlertTriangle className="w-10 h-10 mx-auto text-[var(--ctf-danger)]" />
+        <p className="text-[var(--ctf-danger)] font-bold text-sm">{message}</p>
         {onRetry && (
-          <button
-            type="button"
+          <Button
+            variant="ctf-ghost"
             onClick={onRetry}
-            className="mt-4 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition-all bg-[#00ff41]/10 border border-[#00ff41] text-[#00ff41] hover:bg-[#00ff41]/20"
+            leftIcon={<RefreshCw className="w-4 h-4" />}
           >
-            <RefreshCw className="w-4 h-4" /> Reintentar
-          </button>
+            Reintentar
+          </Button>
         )}
-      </div>
+      </Card>
     </div>
   );
 }
@@ -46,10 +54,17 @@ export interface CtfEmptyStateProps {
 
 export function CtfEmptyState({ title, hint }: CtfEmptyStateProps) {
   return (
-    <div className="border border-dashed border-[#00ff41]/20 rounded-2xl p-12 text-center bg-[#0a0a0a]/50">
-      <Shield className="w-12 h-12 mx-auto mb-3 text-[#00ff41] animate-pulse" />
-      <p className="text-sm font-bold tracking-widest uppercase text-white">{title}</p>
-      {hint && <p className="mt-2 text-xs text-gray-400">{hint}</p>}
-    </div>
+    <Card
+      padding="lg"
+      className="border-dashed text-center flex flex-col items-center justify-center py-12"
+    >
+      <Shield className="w-12 h-12 mx-auto mb-3 text-[var(--ctf-accent)]" />
+      <p className="text-sm font-bold tracking-widest uppercase text-[var(--ctf-text-primary)]">
+        {title}
+      </p>
+      {hint && (
+        <p className="mt-2 text-xs text-[var(--ctf-text-support)] prose-measure">{hint}</p>
+      )}
+    </Card>
   );
 }

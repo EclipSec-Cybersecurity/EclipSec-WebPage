@@ -13,7 +13,7 @@ const Footer = () => {
 
                     {/* Brand & Tagline */}
                     <div className="text-center md:text-left">
-                        <h3 className="text-xl font-bold text-heading">{SITE_CONFIG.name}</h3>
+                        <h2 className="text-xl font-bold text-heading">{SITE_CONFIG.name}</h2>
                         <p className="text-sm text-text-muted mt-1">
                             {t('hero.title')}
                         </p>

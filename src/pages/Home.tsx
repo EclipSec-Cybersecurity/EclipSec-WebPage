@@ -43,7 +43,7 @@ const Home = () => {
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.6, delay: 0.4 }}
-                    className="text-lg md:text-xl text-text-muted max-w-2xl mb-10"
+                    className="text-lg md:text-xl text-text-muted max-w-2xl mb-10 prose-measure"
                 >
                     {t('hero.subtitle')}
                 </motion.p>
@@ -65,7 +65,10 @@ const Home = () => {
             </section>
 
             {/* Advertising Feed Cards */}
-            <section className="relative z-10 container mx-auto px-4 pb-16">
+            <section className="relative z-10 container mx-auto px-4 pb-16" aria-labelledby="home-capabilities-heading">
+                <h2 id="home-capabilities-heading" className="text-sm font-bold uppercase tracking-widest text-primary text-center mb-6">
+                    {t('services.title')}
+                </h2>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-4xl mx-auto">
                     {/* Software Dev */}
                     <motion.div
@@ -250,7 +253,7 @@ const Home = () => {
                                 {t('home.ucn.title')}
                             </h2>
 
-                            <p className="text-text-muted leading-relaxed mb-6">
+                            <p className="text-text-muted leading-relaxed mb-6 prose-measure">
                                 {t('home.ucn.subtitle')}
                             </p>
 

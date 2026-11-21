@@ -1,22 +1,33 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { Suspense, lazy } from 'react';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import Layout from './components/layout/Layout';
-import Home from './pages/Home';
-import Services from './pages/Services';
-import About from './pages/About';
-import Contact from './pages/Contact';
-import CTF from './pages/CTF';
-import CTFLobby from './pages/CTFLobby';
-import CTFProfile from './pages/CTFProfile';
-import CTFChallengeCatalog from './pages/CTFChallengeCatalog';
-import CTFChallengeDetail from './pages/CTFChallengeDetail';
-import CTFChallengeRedirect from './pages/CTFChallengeRedirect';
-import CTFLeaderboard from './pages/CTFLeaderboard';
+import { SkeletonCard } from './components/ui';
+
+const Home = lazy(() => import('./pages/Home'));
+const Services = lazy(() => import('./pages/Services'));
+const About = lazy(() => import('./pages/About'));
+const Contact = lazy(() => import('./pages/Contact'));
+const CTF = lazy(() => import('./pages/CTF'));
+const CTFLobby = lazy(() => import('./pages/CTFLobby'));
+const CTFProfile = lazy(() => import('./pages/CTFProfile'));
+const CTFChallengeCatalog = lazy(() => import('./pages/CTFChallengeCatalog'));
+const CTFChallengeDetail = lazy(() => import('./pages/CTFChallengeDetail'));
+const CTFChallengeRedirect = lazy(() => import('./pages/CTFChallengeRedirect'));
+const CTFLeaderboard = lazy(() => import('./pages/CTFLeaderboard'));
+
+function RouteSkeletonFallback() {
+  return (
+    <div className="min-h-screen container mx-auto px-4 py-12" role="status" aria-label="Cargando página">
+      <SkeletonCard count={2} tone="corporate" />
+    </div>
+  );
+}
 
 function App() {
   return (
     <BrowserRouter>
+      <Suspense fallback={<RouteSkeletonFallback />}>
         <Routes>
-          {/* CTF section - independent layout */}
           <Route path="/ctf" element={<CTF />} />
           <Route path="/ctf/lobby" element={<CTFLobby />} />
           <Route path="/ctf/challenges" element={<CTFChallengeCatalog />} />
@@ -26,22 +37,20 @@ function App() {
           <Route path="/ctf/profile" element={<CTFProfile />} />
           <Route path="/ctf/profile/:username" element={<CTFProfile />} />
 
-          {/* Legacy & Shortcut redirects */}
           <Route path="/ctf/dashboard" element={<Navigate to="/ctf/profile" replace />} />
           <Route path="/dashboard" element={<Navigate to="/ctf/profile" replace />} />
           <Route path="/perfil" element={<Navigate to="/ctf/profile" replace />} />
           <Route path="/profile" element={<Navigate to="/ctf/profile" replace />} />
 
-          {/* Company site pages with shared layout */}
           <Route path="/" element={<Layout />}>
             <Route index element={<Home />} />
             <Route path="servicios" element={<Services />} />
             <Route path="nosotros" element={<About />} />
             <Route path="contacto" element={<Contact />} />
-            {/* Fallback to Home for unknown routes */}
             <Route path="*" element={<Home />} />
           </Route>
         </Routes>
+      </Suspense>
     </BrowserRouter>
   );
 }

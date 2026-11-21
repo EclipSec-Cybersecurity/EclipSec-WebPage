@@ -86,17 +86,20 @@ const Services = () => {
                 <p className="text-xl text-text-muted">{t('services.subtitle')}</p>
             </motion.div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                {services.map((service, index) => (
-                    <ServiceCard
-                        key={service.code}
-                        {...service}
-                        quoteLabel={t('services.quoteBtn')}
-                        delay={index * 0.1}
-                        isHighlighted={location.hash === `#${service.code}`}
-                    />
-                ))}
-            </div>
+            <section aria-labelledby="services-list-heading">
+                <h2 id="services-list-heading" className="sr-only">{t('services.title')}</h2>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    {services.map((service, index) => (
+                        <ServiceCard
+                            key={service.code}
+                            {...service}
+                            quoteLabel={t('services.quoteBtn')}
+                            delay={index * 0.1}
+                            isHighlighted={location.hash === `#${service.code}`}
+                        />
+                    ))}
+                </div>
+            </section>
 
             {/* Disclaimer note */}
             <motion.p
