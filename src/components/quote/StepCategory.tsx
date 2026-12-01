@@ -1,22 +1,6 @@
-import {
-    ArrowRight,
-    CheckCircle2,
-    Code2,
-    FileCheck2,
-    GraduationCap,
-    ServerCog,
-    ShieldAlert,
-} from 'lucide-react';
+import { ArrowRight, CheckCircle2 } from 'lucide-react';
 import { QUOTE_CATEGORIES, getServicesByCategory } from '../../config/quoteCatalog';
-import type { QuoteCategoryIconName, QuoteCategoryId } from '../../types/quote';
-
-const CATEGORY_ICONS: Record<QuoteCategoryIconName, typeof ShieldAlert> = {
-    ShieldAlert,
-    FileCheck2,
-    ServerCog,
-    Code2,
-    GraduationCap,
-};
+import type { QuoteCategoryId } from '../../types/quote';
 
 interface StepCategoryProps {
     activeCategoryId: QuoteCategoryId;
@@ -50,7 +34,6 @@ const StepCategory = ({
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {QUOTE_CATEGORIES.map((category) => {
-                    const Icon = CATEGORY_ICONS[category.iconName];
                     const categoryServices = getServicesByCategory(category.id);
                     const selectedInCategory = categoryServices.filter((s) =>
                         selectedSet.has(s.id)
@@ -65,23 +48,32 @@ const StepCategory = ({
                             type="button"
                             onClick={() => onSelectCategory(category.id)}
                             aria-pressed={isActive}
-                            className={`group text-left p-5 rounded-xl border transition-all flex flex-col justify-between gap-4 ${
+                            className={`group relative overflow-hidden text-left p-5 rounded-xl border transition-all flex flex-col justify-between gap-4 ${
                                 isActive
                                     ? 'bg-surface border-primary ring-1 ring-primary/40 shadow-[0_0_24px_rgba(211,47,47,0.12)]'
                                     : 'bg-surface/70 border-border hover:border-primary/50 hover:bg-surface'
                             }`}
                         >
+                            <span
+                                aria-hidden="true"
+                                className={`absolute top-0 left-0 h-0.5 transition-all duration-300 ${
+                                    isActive
+                                        ? 'w-full bg-primary'
+                                        : 'w-12 bg-primary/50 group-hover:w-full group-hover:bg-primary'
+                                }`}
+                            />
+
                             <div className="space-y-3">
-                                <div className="flex items-start justify-between gap-3">
-                                    <div
-                                        className={`p-2.5 rounded-lg border ${
+                                <div className="flex items-center justify-between gap-3">
+                                    <span
+                                        className={`font-code text-xs font-bold tracking-widest px-2.5 py-1 rounded border ${
                                             isActive
                                                 ? 'bg-primary/15 border-primary/40 text-primary'
                                                 : 'bg-background border-border text-text-muted group-hover:text-primary'
                                         }`}
                                     >
-                                        <Icon className="w-5 h-5" />
-                                    </div>
+                                        {category.order}
+                                    </span>
 
                                     <div className="flex items-center gap-2">
                                         {selectedInCategory > 0 && (
@@ -90,7 +82,7 @@ const StepCategory = ({
                                                 {selectedInCategory} selec.
                                             </span>
                                         )}
-                                        <span className="text-xs font-mono text-text-muted bg-background px-2 py-0.5 rounded border border-border">
+                                        <span className="text-xs font-code text-text-muted bg-background px-2 py-0.5 rounded border border-border">
                                             {categoryServices.length} servicios
                                         </span>
                                     </div>

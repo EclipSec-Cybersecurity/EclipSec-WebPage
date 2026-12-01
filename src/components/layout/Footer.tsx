@@ -12,11 +12,18 @@ const Footer = () => {
                 <div className="flex flex-col md:flex-row justify-between items-center gap-6">
 
                     {/* Brand & Tagline */}
-                    <div className="text-center md:text-left">
-                        <h3 className="text-xl font-bold text-heading">{SITE_CONFIG.name}</h3>
-                        <p className="text-sm text-text-muted mt-1">
-                            {t('hero.title')}
-                        </p>
+                    <div className="flex flex-col md:flex-row items-center gap-3 text-center md:text-left">
+                        <img
+                            src="/images/EclipSecLogo.png"
+                            alt="EclipSec Logo"
+                            className="w-8 h-8 object-contain"
+                        />
+                        <div>
+                            <h3 className="text-xl font-bold text-heading">{SITE_CONFIG.name}</h3>
+                            <p className="text-sm text-text-muted mt-0.5">
+                                {t('hero.title')}
+                            </p>
+                        </div>
                     </div>
 
                     {/* Social Links */}

@@ -5,8 +5,10 @@ import {
     formatCLP,
 } from '../../config/quoteCatalog';
 import {
+    PRICE_ADJUSTMENT_NOTE,
     buildQuoteSummaryText,
     calculateQuoteEstimate,
+    calculateServicePrice,
     formatEstimateAmount,
 } from '../../lib/quoteEstimator';
 import {
@@ -27,38 +29,96 @@ describe('quoteCatalog & quoteEstimator', () => {
         }
     });
 
-    it('matches key catalog prices accurately', () => {
-        const byName = new Map(QUOTE_SERVICES.map((s) => [s.name, s]));
-        expect(byName.get('Diagnóstico de seguridad')?.basePrice).toBe(149900);
-        expect(byName.get('Pentesting web avanzado')?.basePrice).toBe(1190000);
-        expect(byName.get('Pentesting web avanzado')?.pricingType).toBe('from');
-        expect(byName.get('Gap Analysis')?.basePrice).toBe(649900);
-        expect(byName.get('Plan de recuperación ante desastres (DRP)')?.basePrice).toBe(729900);
-        expect(byName.get('Sistema de inventario')?.basePrice).toBe(1190000);
-        expect(byName.get('Charla introductoria')?.basePrice).toBe(109900);
+    it('calculates exact size-adjusted prices for $149.900 base service', () => {
+        const tier1 = calculateServicePrice({
+            basePrice: 149900,
+            organizationSize: '1-10',
+            complexity: 'basic',
+            categoryId: 'offensive-security',
+            serviceId: 'sec-diagnostico',
+        });
+        expect(tier1.adjustedPrice).toBe(119920);
+        expect(tier1.isCustomEvaluationOnly).toBe(false);
+
+        const tier2 = calculateServicePrice({
+            basePrice: 149900,
+            organizationSize: '11-50',
+            complexity: 'basic',
+            categoryId: 'offensive-security',
+            serviceId: 'sec-diagnostico',
+        });
+        expect(tier2.adjustedPrice).toBe(134910);
+
+        const tier3 = calculateServicePrice({
+            basePrice: 149900,
+            organizationSize: '51-100',
+            complexity: 'basic',
+            categoryId: 'offensive-security',
+            serviceId: 'sec-diagnostico',
+        });
+        expect(tier3.adjustedPrice).toBe(149900);
+
+        const tier4 = calculateServicePrice({
+            basePrice: 149900,
+            organizationSize: '100+',
+            complexity: 'basic',
+            categoryId: 'offensive-security',
+            serviceId: 'sec-diagnostico',
+        });
+        expect(tier4.adjustedPrice).toBeNull();
+        expect(tier4.isCustomEvaluationOnly).toBe(true);
+        expect(tier4.requiresHumanEvaluation).toBe(true);
     });
 
-    it('calculates exact subtotal, 19% IVA, and total for basic remote SME project', () => {
-        const estimate = calculateQuoteEstimate(
-            ['sec-diagnostico', 'sec-osint'], // 149.900 + 149.900 = 299.800
-            {
-                organizationType: 'sme',
-                organizationSize: '1-10',
-                complexity: 'basic',
-                modality: 'remote',
-                additionalNotes: '',
-            }
-        );
+    it('applies complexity multipliers (1.00, 1.10, 1.25) within reasonable bounds', () => {
+        const intermediate = calculateServicePrice({
+            basePrice: 100000,
+            organizationSize: '51-100',
+            complexity: 'intermediate',
+            categoryId: 'grc',
+            serviceId: 'grc-diagnostico',
+        });
+        expect(intermediate.adjustedPrice).toBe(110000);
+        expect(intermediate.requiresHumanEvaluation).toBe(false);
 
-        expect(estimate.services).toHaveLength(2);
-        expect(estimate.subtotalMin).toBe(299800);
-        expect(estimate.subtotalMax).toBe(299800);
-        expect(estimate.isRange).toBe(false);
-        expect(estimate.isOpenEnded).toBe(false);
-        expect(estimate.requiresHumanEvaluation).toBe(false);
-        expect(estimate.taxEnabled).toBe(true);
-        expect(estimate.taxMin).toBe(Math.round(299800 * 0.19));
-        expect(estimate.totalMin).toBe(299800 + Math.round(299800 * 0.19));
+        const advanced = calculateServicePrice({
+            basePrice: 100000,
+            organizationSize: '51-100',
+            complexity: 'advanced',
+            categoryId: 'grc',
+            serviceId: 'grc-diagnostico',
+        });
+        expect(advanced.adjustedPrice).toBe(125000);
+        expect(advanced.requiresHumanEvaluation).toBe(true);
+
+        // Bounds: 1-10 (0.80) * advanced (1.25) = 1.00; 1-10 (0.80) * basic (1.00) = 0.80
+        const combined = calculateServicePrice({
+            basePrice: 100000,
+            organizationSize: '1-10',
+            complexity: 'advanced',
+            categoryId: 'grc',
+            serviceId: 'grc-diagnostico',
+        });
+        expect(combined.adjustedPrice).toBe(100000);
+        expect(combined.requiresHumanEvaluation).toBe(true);
+    });
+
+    it('applies size and complexity factor to subtotal BEFORE calculating 19% IVA', () => {
+        // 149.900 * 0.80 = 119.920; IVA 19% = Math.round(119920 * 0.19) = 22.785
+        const estimate = calculateQuoteEstimate(['sec-diagnostico'], {
+            organizationType: 'startup',
+            organizationSize: '1-10',
+            complexity: 'basic',
+            modality: 'remote',
+            additionalNotes: '',
+        });
+
+        expect(estimate.isCustomEvaluationOnly).toBe(false);
+        expect(estimate.subtotalMin).toBe(119920);
+        expect(estimate.subtotalMax).toBe(119920);
+        expect(estimate.taxMin).toBe(Math.round(119920 * 0.19));
+        expect(estimate.totalMin).toBe(119920 + Math.round(119920 * 0.19));
+        expect(estimate.adjustmentNote).toBe(PRICE_ADJUSTMENT_NOTE);
     });
 
     it('omits tax line values when taxConfig.enabled is false', () => {
@@ -66,7 +126,7 @@ describe('quoteCatalog & quoteEstimator', () => {
             ['dev-landing-page'],
             {
                 organizationType: 'startup',
-                organizationSize: '1-10',
+                organizationSize: '51-100',
                 complexity: 'basic',
                 modality: 'remote',
                 additionalNotes: '',
@@ -86,66 +146,45 @@ describe('quoteCatalog & quoteEstimator', () => {
         expect(estimate.totalMax).toBe(249900);
     });
 
-    it('returns a closed referential range for intermediate complexity without open-ended triggers', () => {
-        const estimate = calculateQuoteEstimate(['dev-sitio-corporativo'], {
-            organizationType: 'sme',
-            organizationSize: '11-50',
-            complexity: 'intermediate',
-            modality: 'remote',
-            additionalNotes: '',
-        });
-
-        expect(estimate.isRange).toBe(true);
-        expect(estimate.isOpenEnded).toBe(false);
-        expect(estimate.requiresHumanEvaluation).toBe(false);
-        expect(estimate.subtotalMin).toBe(449900);
-        expect(estimate.subtotalMax).toBe(Math.round((449900 * 1.25) / 1000) * 1000);
-        expect(estimate.rangeExplanation).toBeTruthy();
-        expect(formatEstimateAmount(estimate.subtotalMin, estimate.subtotalMax, estimate.isOpenEnded)).toContain('–');
-    });
-
-    it('marks open-ended human evaluation for advanced complexity, 100+ users, or "from" services', () => {
-        const advancedEstimate = calculateQuoteEstimate(['sec-diagnostico'], {
-            organizationType: 'midsize',
-            organizationSize: '11-50',
-            complexity: 'advanced',
-            modality: 'remote',
-            additionalNotes: '',
-        });
-
-        expect(advancedEstimate.isOpenEnded).toBe(true);
-        expect(advancedEstimate.requiresHumanEvaluation).toBe(true);
-        expect(advancedEstimate.subtotalMax).toBeNull();
-        expect(
-            formatEstimateAmount(
-                advancedEstimate.totalMin,
-                advancedEstimate.totalMax,
-                advancedEstimate.isOpenEnded
-            )
-        ).toMatch(/^Desde \$/);
-
-        const largeOrgEstimate = calculateQuoteEstimate(['grc-diagnostico'], {
+    it('never emits a closed price for 100+ users and marks custom evaluation', () => {
+        const estimate = calculateQuoteEstimate(['grc-diagnostico'], {
             organizationType: 'midsize',
             organizationSize: '100+',
             complexity: 'basic',
             modality: 'remote',
             additionalNotes: '',
         });
-        expect(largeOrgEstimate.isOpenEnded).toBe(true);
-        expect(largeOrgEstimate.requiresHumanEvaluation).toBe(true);
 
+        expect(estimate.isCustomEvaluationOnly).toBe(true);
+        expect(estimate.requiresHumanEvaluation).toBe(true);
+        expect(estimate.subtotalMin).toBeNull();
+        expect(estimate.totalMin).toBeNull();
+        expect(
+            formatEstimateAmount(estimate.totalMin, estimate.totalMax, estimate.isOpenEnded)
+        ).toBe('Evaluación personalizada');
+    });
+
+    it('marks open-ended "Desde $X" for "from" services and onsite/hybrid modality', () => {
         const fromServiceEstimate = calculateQuoteEstimate(['sec-pentest-avanzado'], {
             organizationType: 'sme',
-            organizationSize: '1-10',
+            organizationSize: '51-100',
             complexity: 'basic',
             modality: 'remote',
             additionalNotes: '',
         });
+
         expect(fromServiceEstimate.isOpenEnded).toBe(true);
         expect(fromServiceEstimate.requiresHumanEvaluation).toBe(true);
+        expect(
+            formatEstimateAmount(
+                fromServiceEstimate.subtotalMin,
+                fromServiceEstimate.subtotalMax,
+                fromServiceEstimate.isOpenEnded
+            )
+        ).toMatch(/^Desde \$/);
     });
 
-    it('builds summary text containing selected services and referential disclaimer', () => {
+    it('builds summary text containing selected services, adjustment note, and disclaimer', () => {
         const estimate = calculateQuoteEstimate(['cap-charla-introductoria'], {
             organizationType: 'education',
             organizationSize: '11-50',
@@ -163,7 +202,8 @@ describe('quoteCatalog & quoteEstimator', () => {
         });
 
         expect(summary).toContain('Charla introductoria');
-        expect(summary).toContain(formatCLP(109900));
+        expect(summary).toContain(formatCLP(Math.round(109900 * 0.9)));
+        expect(summary).toContain(PRICE_ADJUSTMENT_NOTE);
         expect(summary).toContain('Estimación referencial sujeta a evaluación');
     });
 });

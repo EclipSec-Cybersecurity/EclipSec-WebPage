@@ -15,14 +15,17 @@ describe('Footer', () => {
         expect(screen.getByText(new RegExp(`${currentYear}.*${SITE_CONFIG.legalName}`))).toBeInTheDocument();
     });
 
-    it('renders the tagline as a translated string, not a literal', () => {
+    it('renders the official logo and translated tagline', () => {
         render(<Footer />);
+        const logo = screen.getByAltText('EclipSec Logo');
+        expect(logo).toHaveAttribute('src', '/images/EclipSecLogo.png');
+
         // Should NOT contain the literal function call text
         const tagline = screen.queryByText(/t\('hero\.title'\)/);
         expect(tagline).not.toBeInTheDocument();
 
         // Should contain actual translated text (Spanish default)
-        expect(screen.getByText(/Auditamos|Audit/i)).toBeInTheDocument();
+        expect(screen.getByText(/Seguridad, tecnología y confianza|Security, technology, and trust/i)).toBeInTheDocument();
     });
 
     it('renders social links with correct hrefs', () => {

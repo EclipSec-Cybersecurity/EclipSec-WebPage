@@ -2,7 +2,8 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import userEvent from '@testing-library/user-event';
 import { render, screen, waitFor } from '../test-utils';
 import Quote from '../../pages/Quote';
-import { SITE_CONFIG } from '../../config/site';
+import { NAV_ROUTES, SITE_CONFIG } from '../../config/site';
+import { PRICE_ADJUSTMENT_NOTE } from '../../lib/quoteEstimator';
 import * as quoteSubmission from '../../services/quoteSubmission';
 
 describe('Quote Page (Cotiza tu proyecto)', () => {
@@ -29,38 +30,73 @@ describe('Quote Page (Cotiza tu proyecto)', () => {
         const user = userEvent.setup();
         render(<Quote />);
 
-        // Step 1 -> Step 2
         await user.click(screen.getByRole('button', { name: /Explorar servicios/i }));
         expect(screen.getByText(/2\. Selecciona los servicios/i)).toBeInTheDocument();
 
-        // Try continuing without selecting any service
         await user.click(screen.getByRole('button', { name: /Continuar \(0\)/i }));
         expect(screen.getByRole('alert')).toHaveTextContent(/Selecciona al menos un servicio/i);
 
-        // Select a service and advance to Step 3
         await user.click(screen.getByRole('checkbox', { name: /Diagnóstico de seguridad/i }));
         await user.click(screen.getByRole('button', { name: /Continuar \(1\)/i }));
         expect(screen.getByText(/3\. Características del proyecto/i)).toBeInTheDocument();
 
-        // Try continuing without completing required Step 3 fields
         await user.click(screen.getByRole('button', { name: /Ver resumen de estimación/i }));
         expect(screen.getByRole('alert')).toHaveTextContent(/Completa tipo de organización/i);
+    });
+
+    it('applies size factor (1-10 => 0.80) in Step 4 and shows required adjustment note', async () => {
+        const user = userEvent.setup();
+        render(<Quote />);
+
+        await user.click(screen.getByRole('button', { name: /Explorar servicios/i }));
+        // Diagnóstico de seguridad base $149.900 -> 1-10 (0.80) => $119.920
+        await user.click(screen.getByRole('checkbox', { name: /Diagnóstico de seguridad/i }));
+        await user.click(screen.getByRole('button', { name: /Continuar \(1\)/i }));
+
+        await user.click(screen.getByRole('radio', { name: /Emprendimiento/i }));
+        await user.click(screen.getByRole('radio', { name: /1–10 usuarios/i }));
+        await user.click(screen.getByRole('radio', { name: /Básica/i }));
+        await user.click(screen.getByRole('radio', { name: /Remota/i }));
+        await user.click(screen.getByRole('button', { name: /Ver resumen de estimación/i }));
+
+        expect(screen.getByText(/4\. Resumen de estimación referencial/i)).toBeInTheDocument();
+        expect(screen.getAllByText('$119.920').length).toBeGreaterThanOrEqual(1);
+        expect(screen.getByText(PRICE_ADJUSTMENT_NOTE)).toBeInTheDocument();
+        expect(screen.getAllByText(/IVA \(19%\)/i).length).toBeGreaterThanOrEqual(1);
+    });
+
+    it('shows custom evaluation invitation without a closed price for 100+ users', async () => {
+        const user = userEvent.setup();
+        render(<Quote />);
+
+        await user.click(screen.getByRole('button', { name: /Explorar servicios/i }));
+        await user.click(screen.getByRole('checkbox', { name: /Diagnóstico de seguridad/i }));
+        await user.click(screen.getByRole('button', { name: /Continuar \(1\)/i }));
+
+        await user.click(screen.getByRole('radio', { name: /Empresa mediana/i }));
+        await user.click(screen.getByRole('radio', { name: /Más de 100 usuarios/i }));
+        await user.click(screen.getByRole('radio', { name: /Básica/i }));
+        await user.click(screen.getByRole('radio', { name: /Remota/i }));
+        await user.click(screen.getByRole('button', { name: /Ver resumen de estimación/i }));
+
+        expect(screen.getByText(/Requiere evaluación personalizada/i)).toBeInTheDocument();
+        expect(screen.queryByText(/Subtotal referencial ajustado/i)).not.toBeInTheDocument();
+        expect(
+            screen.getByRole('link', { name: /Contactar directamente a EclipSec/i })
+        ).toHaveAttribute('href', NAV_ROUTES.contact);
     });
 
     it('preserves selected services and details when navigating back and forward', async () => {
         const user = userEvent.setup();
         render(<Quote />);
 
-        // Step 1 -> Select GRC category -> Step 2
         await user.click(screen.getByRole('button', { name: /Seguridad de la información y GRC/i }));
         await user.click(screen.getByRole('button', { name: /Explorar servicios/i }));
 
-        // Select Gap Analysis ($649.900)
         const gapCheckbox = screen.getByRole('checkbox', { name: /Gap Analysis/i });
         await user.click(gapCheckbox);
         expect(gapCheckbox).toHaveAttribute('aria-checked', 'true');
 
-        // Go back to Step 1 and then back to Step 2
         await user.click(screen.getByRole('button', { name: /Volver a categorías/i }));
         await user.click(screen.getByRole('button', { name: /Explorar servicios/i }));
         expect(screen.getByRole('checkbox', { name: /Gap Analysis/i })).toHaveAttribute(
@@ -68,7 +104,6 @@ describe('Quote Page (Cotiza tu proyecto)', () => {
             'true'
         );
 
-        // Continue to Step 3, fill details, go to Step 4
         await user.click(screen.getByRole('button', { name: /Continuar \(1\)/i }));
         await user.click(screen.getByRole('radio', { name: /Pyme/i }));
         await user.click(screen.getByRole('radio', { name: /11–50 usuarios/i }));
@@ -76,12 +111,6 @@ describe('Quote Page (Cotiza tu proyecto)', () => {
         await user.click(screen.getByRole('radio', { name: /Remota/i }));
         await user.click(screen.getByRole('button', { name: /Ver resumen de estimación/i }));
 
-        // Step 4 checks
-        expect(screen.getByText(/4\. Resumen de estimación referencial/i)).toBeInTheDocument();
-        expect(screen.getByText(/Estimación aproximada sujeta a evaluación de alcance/i)).toBeInTheDocument();
-        expect(screen.getAllByText(/IVA \(19%\)/i).length).toBeGreaterThanOrEqual(1);
-
-        // Go back to Step 3 and verify radio selection persisted
         await user.click(screen.getByRole('button', { name: /Volver a características/i }));
         expect(screen.getByRole('radio', { name: /Pyme/i })).toHaveAttribute('aria-checked', 'true');
         expect(screen.getByRole('radio', { name: /Remota/i })).toHaveAttribute('aria-checked', 'true');
@@ -108,7 +137,6 @@ describe('Quote Page (Cotiza tu proyecto)', () => {
         await user.click(screen.getByRole('button', { name: /Ver resumen de estimación/i }));
         await user.click(screen.getByRole('button', { name: /Solicitar cotización formal/i }));
 
-        // Unconfigured warning + fallback actions visible
         expect(
             screen.getByText(/Envío automático pendiente de configuración comercial/i)
         ).toBeInTheDocument();
@@ -120,12 +148,10 @@ describe('Quote Page (Cotiza tu proyecto)', () => {
             expect.stringContaining(`mailto:${SITE_CONFIG.email}`)
         );
 
-        // Submit empty form -> validation errors
         await user.click(screen.getByRole('button', { name: /Enviar solicitud a EclipSec/i }));
         expect(await screen.findByText(/Ingresa tu nombre completo/i)).toBeInTheDocument();
         expect(screen.getByText(/Debes autorizar el contacto/i)).toBeInTheDocument();
 
-        // Fill valid fields and submit -> still does NOT fake success
         await user.type(screen.getByLabelText(/Nombre/i), 'Camila Rojas');
         await user.type(screen.getByLabelText(/Organización/i), 'Acme SpA');
         await user.type(screen.getByLabelText(/Correo electrónico/i), 'camila@acme.cl');

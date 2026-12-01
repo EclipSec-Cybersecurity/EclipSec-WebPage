@@ -1,4 +1,5 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { MotionConfig } from 'framer-motion';
 import Layout from './components/layout/Layout';
 import Home from './pages/Home';
 import Services from './pages/Services';
@@ -15,7 +16,8 @@ import CTFLeaderboard from './pages/CTFLeaderboard';
 
 function App() {
   return (
-    <BrowserRouter>
+    <MotionConfig reducedMotion="user">
+      <BrowserRouter>
         <Routes>
           {/* CTF section - independent layout */}
           <Route path="/ctf" element={<CTF />} />
@@ -44,7 +46,8 @@ function App() {
             <Route path="*" element={<Home />} />
           </Route>
         </Routes>
-    </BrowserRouter>
+      </BrowserRouter>
+    </MotionConfig>
   );
 }
 

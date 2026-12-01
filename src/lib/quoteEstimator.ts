@@ -3,29 +3,94 @@ import {
     ORGANIZATION_TYPES,
     PROJECT_COMPLEXITIES,
     PROJECT_MODALITIES,
+    QUOTE_PRICING_LIMITS,
     QUOTE_SERVICES,
     QUOTE_TAX_CONFIG,
     formatCLP,
     getCategoryById,
+    getComplexityFactor,
+    getOrganizationSizeFactor,
 } from '../config/quoteCatalog';
 import type {
+    OrganizationSize,
+    PricedQuoteService,
+    ProjectComplexity,
     ProjectDetails,
     QuoteEstimate,
     QuoteRequestFormValues,
     QuoteService,
     QuoteTaxConfig,
+    ServicePriceInput,
+    ServicePriceResult,
 } from '../types/quote';
 
 export const REFERENTIAL_QUOTE_DISCLAIMER =
     'Estimación referencial sujeta a evaluación técnica y comercial de EclipSec. No constituye una oferta contractual definitiva ni garantiza resultados de seguridad o cumplimiento normativo.';
 
-function roundToThousands(value: number): number {
-    return Math.round(value / 1000) * 1000;
-}
+export const PRICE_ADJUSTMENT_NOTE =
+    'Los valores se ajustan según el tamaño de la organización y el alcance estimado. La cotización definitiva estará sujeta a una evaluación técnica y comercial por parte de EclipSec.';
 
 export function resolveSelectedServices(selectedServiceIds: string[]): QuoteService[] {
     const idSet = new Set(selectedServiceIds);
     return QUOTE_SERVICES.filter((service) => idSet.has(service.id));
+}
+
+function resolveCombinedFactor(
+    organizationSize: OrganizationSize | '' | undefined,
+    complexity: ProjectComplexity | '' | undefined
+): number | null {
+    const sizeFactor = getOrganizationSizeFactor(organizationSize);
+    if (sizeFactor === null) {
+        return null;
+    }
+
+    const complexityFactor = getComplexityFactor(complexity);
+    const rawCombined = sizeFactor * complexityFactor;
+
+    return Math.min(
+        QUOTE_PRICING_LIMITS.maxCombinedFactor,
+        Math.max(QUOTE_PRICING_LIMITS.minCombinedFactor, rawCombined)
+    );
+}
+
+/**
+ * Independent reusable calculation function for service pricing.
+ * Applies organization size and complexity factors within configured limits,
+ * never exposing internal cost formulas or margin logic in UI outputs.
+ */
+export function calculateServicePrice(input: ServicePriceInput): ServicePriceResult {
+    const combinedFactor = resolveCombinedFactor(input.organizationSize, input.complexity);
+
+    if (combinedFactor === null) {
+        return {
+            basePrice: input.basePrice,
+            adjustedPrice: null,
+            isCustomEvaluationOnly: true,
+            requiresHumanEvaluation: true,
+            isRange: true,
+        };
+    }
+
+    const adjustedPrice = Math.round(input.basePrice * combinedFactor);
+    const requiresHumanEvaluation =
+        input.complexity === 'advanced' || input.pricingType === 'from';
+
+    return {
+        basePrice: input.basePrice,
+        adjustedPrice,
+        isCustomEvaluationOnly: false,
+        requiresHumanEvaluation,
+        isRange: input.pricingType === 'from',
+    };
+}
+
+function getOptionLabel<T extends string>(
+    options: { value: T; label: string }[],
+    value: T | '' | undefined,
+    fallback = 'No especificado'
+): string {
+    if (!value) return fallback;
+    return options.find((opt) => opt.value === value)?.label ?? value;
 }
 
 export function calculateQuoteEstimate(
@@ -36,8 +101,49 @@ export function calculateQuoteEstimate(
     const services = resolveSelectedServices(selectedServiceIds);
     const baseSubtotal = services.reduce((sum, service) => sum + service.basePrice, 0);
 
+    const organizationSizeLabel = getOptionLabel(
+        ORGANIZATION_SIZES,
+        details.organizationSize,
+        'Referencia estándar (51–100 usuarios)'
+    );
+    const complexityLabel = getOptionLabel(
+        PROJECT_COMPLEXITIES,
+        details.complexity,
+        'Básica (referencia)'
+    );
+
+    const pricedServices: PricedQuoteService[] = services.map((service) => {
+        const result = calculateServicePrice({
+            basePrice: service.basePrice,
+            organizationSize: details.organizationSize ?? '',
+            complexity: details.complexity ?? '',
+            categoryId: service.categoryId,
+            serviceId: service.id,
+            pricingType: service.pricingType,
+        });
+
+        return {
+            ...service,
+            adjustedPrice: result.adjustedPrice,
+        };
+    });
+
+    const combinedFactor = resolveCombinedFactor(
+        details.organizationSize,
+        details.complexity
+    );
+    const isCustomEvaluationOnly = details.organizationSize === '100+' || combinedFactor === null;
+
     const scopeFactors: string[] = [];
     let hasOpenEndedTrigger = false;
+
+    if (isCustomEvaluationOnly) {
+        scopeFactors.push(
+            'Organización con más de 100 usuarios: requiere evaluación personalizada del alcance, sistemas y sedes.'
+        );
+    } else if (details.organizationSize) {
+        scopeFactors.push(`Tamaño considerado: ${organizationSizeLabel}.`);
+    }
 
     if (services.some((service) => service.pricingType === 'from')) {
         hasOpenEndedTrigger = true;
@@ -47,24 +153,12 @@ export function calculateQuoteEstimate(
     }
 
     if (details.complexity === 'advanced') {
-        hasOpenEndedTrigger = true;
         scopeFactors.push(
-            'Complejidad avanzada: requiere levantamiento técnico previo con el equipo de EclipSec.'
+            'Complejidad avanzada: requiere validación técnica manual por parte de EclipSec antes de emitir propuesta formal.'
         );
     } else if (details.complexity === 'intermediate') {
         scopeFactors.push(
-            'Complejidad intermedia: considera posibles integraciones, flujos adicionales o validaciones específicas.'
-        );
-    }
-
-    if (details.organizationSize === '100+') {
-        hasOpenEndedTrigger = true;
-        scopeFactors.push(
-            'Tamaño superior a 100 usuarios: el esfuerzo varía según cantidad de activos, sistemas y sedes.'
-        );
-    } else if (details.organizationSize === '51-100') {
-        scopeFactors.push(
-            'Organización de 51–100 usuarios: puede requerir mayor cobertura operativa o documental.'
+            'Complejidad intermedia: considera integraciones, flujos adicionales o validaciones específicas del entorno.'
         );
     }
 
@@ -82,40 +176,75 @@ export function calculateQuoteEstimate(
         );
     }
 
-    let subtotalMin = baseSubtotal;
-    let subtotalMax: number | null = baseSubtotal;
-    let isRange = false;
-    let isOpenEnded = false;
-    let requiresHumanEvaluation = false;
-    let rangeExplanation: string | null = null;
-
     if (services.length === 0) {
-        subtotalMin = 0;
-        subtotalMax = 0;
-    } else if (hasOpenEndedTrigger) {
-        isRange = true;
-        isOpenEnded = true;
-        requiresHumanEvaluation = true;
-        subtotalMin = baseSubtotal;
-        subtotalMax = null;
-        rangeExplanation =
-            'El valor mostrado corresponde a la base referencial mínima. Debido a las características del proyecto, el monto final debe definirse mediante evaluación humana.';
-    } else if (details.complexity === 'intermediate' || details.organizationSize === '51-100') {
-        isRange = true;
-        isOpenEnded = false;
-        requiresHumanEvaluation = false;
-        subtotalMin = baseSubtotal;
-        subtotalMax = roundToThousands(baseSubtotal * 1.25);
-        rangeExplanation =
-            'Rango referencial (+0% a +25% sobre base, redondeado a miles) por alcance intermedio o tamaño medio. No es un recargo fijo y se confirma tras revisión técnica.';
+        return {
+            services,
+            pricedServices,
+            baseSubtotal: 0,
+            isCustomEvaluationOnly,
+            subtotalMin: isCustomEvaluationOnly ? null : 0,
+            subtotalMax: isCustomEvaluationOnly ? null : 0,
+            taxEnabled: taxConfig.enabled,
+            taxLabel: taxConfig.label,
+            taxRate: taxConfig.rate,
+            taxMin: isCustomEvaluationOnly ? null : 0,
+            taxMax: isCustomEvaluationOnly ? null : 0,
+            totalMin: isCustomEvaluationOnly ? null : 0,
+            totalMax: isCustomEvaluationOnly ? null : 0,
+            organizationSizeLabel,
+            complexityLabel,
+            isRange: false,
+            isOpenEnded: false,
+            requiresHumanEvaluation: isCustomEvaluationOnly,
+            scopeFactors,
+            rangeExplanation: null,
+            adjustmentNote: PRICE_ADJUSTMENT_NOTE,
+            taxNote: taxConfig.note,
+        };
     }
+
+    if (isCustomEvaluationOnly || combinedFactor === null) {
+        return {
+            services,
+            pricedServices,
+            baseSubtotal,
+            isCustomEvaluationOnly: true,
+            subtotalMin: null,
+            subtotalMax: null,
+            taxEnabled: taxConfig.enabled,
+            taxLabel: taxConfig.label,
+            taxRate: taxConfig.rate,
+            taxMin: null,
+            taxMax: null,
+            totalMin: null,
+            totalMax: null,
+            organizationSizeLabel,
+            complexityLabel,
+            isRange: true,
+            isOpenEnded: true,
+            requiresHumanEvaluation: true,
+            scopeFactors,
+            rangeExplanation:
+                'Para organizaciones de más de 100 usuarios no emitimos un precio cerrado automático. Solicita una evaluación personalizada para dimensionar tus activos y objetivos.',
+            adjustmentNote: PRICE_ADJUSTMENT_NOTE,
+            taxNote: taxConfig.note,
+        };
+    }
+
+    const adjustedSubtotal = Math.round(baseSubtotal * combinedFactor);
+    const isOpenEnded = hasOpenEndedTrigger;
+    const requiresHumanEvaluation =
+        hasOpenEndedTrigger || details.complexity === 'advanced';
+
+    const subtotalMin = adjustedSubtotal;
+    const subtotalMax: number | null = isOpenEnded ? null : adjustedSubtotal;
 
     let taxMin = 0;
     let taxMax: number | null = subtotalMax !== null ? 0 : null;
     let totalMin = subtotalMin;
     let totalMax = subtotalMax;
 
-    if (taxConfig.enabled && services.length > 0) {
+    if (taxConfig.enabled) {
         if (taxConfig.pricesIncludeTax) {
             taxMin = Math.round(subtotalMin - subtotalMin / (1 + taxConfig.rate));
             taxMax =
@@ -132,8 +261,20 @@ export function calculateQuoteEstimate(
         }
     }
 
+    let rangeExplanation: string | null = null;
+    if (isOpenEnded) {
+        rangeExplanation =
+            'El valor mostrado corresponde a la base referencial mínima ajustada. Debido a las características del proyecto, el monto final se confirma mediante evaluación técnica humana.';
+    } else if (details.complexity === 'advanced') {
+        rangeExplanation =
+            'Los proyectos de complejidad avanzada consideran una referencia ajustada y requieren validación técnica manual por parte de EclipSec.';
+    }
+
     return {
         services,
+        pricedServices,
+        baseSubtotal,
+        isCustomEvaluationOnly: false,
         subtotalMin,
         subtotalMax,
         taxEnabled: taxConfig.enabled,
@@ -143,20 +284,26 @@ export function calculateQuoteEstimate(
         taxMax,
         totalMin,
         totalMax,
-        isRange,
+        organizationSizeLabel,
+        complexityLabel,
+        isRange: isOpenEnded,
         isOpenEnded,
         requiresHumanEvaluation,
         scopeFactors,
         rangeExplanation,
+        adjustmentNote: PRICE_ADJUSTMENT_NOTE,
         taxNote: taxConfig.note,
     };
 }
 
 export function formatEstimateAmount(
-    min: number,
+    min: number | null,
     max: number | null,
     isOpenEnded: boolean
 ): string {
+    if (min === null) {
+        return 'Evaluación personalizada';
+    }
     if (isOpenEnded || max === null) {
         return `Desde ${formatCLP(min)}`;
     }
@@ -164,14 +311,6 @@ export function formatEstimateAmount(
         return `${formatCLP(min)} – ${formatCLP(max)}`;
     }
     return formatCLP(min);
-}
-
-function getOptionLabel<T extends string>(
-    options: { value: T; label: string }[],
-    value: T | '' | undefined
-): string {
-    if (!value) return 'No especificado';
-    return options.find((opt) => opt.value === value)?.label ?? value;
 }
 
 export function buildQuoteSummaryText(
@@ -185,19 +324,25 @@ export function buildQuoteSummaryText(
         '==================================================',
     ];
 
-    if (personalizedEvaluation) {
+    if (personalizedEvaluation || estimate.isCustomEvaluationOnly) {
         lines.push('Modalidad solicitada: Evaluación personalizada del alcance');
     }
 
     lines.push('');
     lines.push('Servicios seleccionados:');
-    if (estimate.services.length === 0) {
+    if (estimate.pricedServices.length === 0) {
         lines.push('- Ninguno');
     } else {
-        for (const service of estimate.services) {
+        for (const service of estimate.pricedServices) {
             const category = getCategoryById(service.categoryId)?.shortName ?? service.categoryId;
-            const prefix = service.pricingType === 'from' ? 'Desde ' : '';
-            lines.push(`- ${service.name} (${category}): ${prefix}${formatCLP(service.basePrice)}`);
+            if (service.adjustedPrice === null) {
+                lines.push(`- ${service.name} (${category}): Evaluación personalizada`);
+            } else {
+                const prefix = service.pricingType === 'from' ? 'Desde ' : '';
+                lines.push(
+                    `- ${service.name} (${category}): ${prefix}${formatCLP(service.adjustedPrice)}`
+                );
+            }
         }
     }
 
@@ -213,29 +358,33 @@ export function buildQuoteSummaryText(
 
     lines.push('');
     lines.push('Estimación referencial (CLP):');
-    lines.push(
-        `- Subtotal referencial: ${formatEstimateAmount(
-            estimate.subtotalMin,
-            estimate.subtotalMax,
-            estimate.isOpenEnded
-        )}`
-    );
-    if (estimate.taxEnabled) {
+    if (estimate.isCustomEvaluationOnly) {
+        lines.push('- Total estimado: Requiere evaluación personalizada (organización > 100 usuarios)');
+    } else {
         lines.push(
-            `- ${estimate.taxLabel}: ${formatEstimateAmount(
-                estimate.taxMin,
-                estimate.taxMax,
+            `- Subtotal referencial: ${formatEstimateAmount(
+                estimate.subtotalMin,
+                estimate.subtotalMax,
+                estimate.isOpenEnded
+            )}`
+        );
+        if (estimate.taxEnabled) {
+            lines.push(
+                `- ${estimate.taxLabel}: ${formatEstimateAmount(
+                    estimate.taxMin,
+                    estimate.taxMax,
+                    estimate.isOpenEnded
+                )}`
+            );
+        }
+        lines.push(
+            `- Total estimado: ${formatEstimateAmount(
+                estimate.totalMin,
+                estimate.totalMax,
                 estimate.isOpenEnded
             )}`
         );
     }
-    lines.push(
-        `- Total estimado: ${formatEstimateAmount(
-            estimate.totalMin,
-            estimate.totalMax,
-            estimate.isOpenEnded
-        )}`
-    );
 
     if (estimate.scopeFactors.length > 0) {
         lines.push('');
@@ -258,6 +407,7 @@ export function buildQuoteSummaryText(
     }
 
     lines.push('');
+    lines.push(`Nota de ajuste: ${estimate.adjustmentNote}`);
     lines.push(`Aviso: ${REFERENTIAL_QUOTE_DISCLAIMER}`);
 
     return lines.join('\n');

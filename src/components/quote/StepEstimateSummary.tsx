@@ -1,4 +1,5 @@
-import { AlertTriangle, ArrowLeft, ArrowRight, CheckCircle2, Edit3, Shield } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, ArrowRight, CheckCircle2, Edit3 } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import {
     ORGANIZATION_SIZES,
     ORGANIZATION_TYPES,
@@ -7,6 +8,7 @@ import {
     formatCLP,
     getCategoryById,
 } from '../../config/quoteCatalog';
+import { NAV_ROUTES } from '../../config/site';
 import { formatEstimateAmount } from '../../lib/quoteEstimator';
 import type { ProjectDetails, QuoteEstimate } from '../../types/quote';
 
@@ -56,16 +58,16 @@ const StepEstimateSummary = ({
                     4. Resumen de estimación referencial
                 </h2>
                 <p className="text-sm text-text-muted mt-1.5">
-                    Revisa el detalle de servicios seleccionados, el contexto del proyecto y los
-                    montos aproximados antes de solicitar tu cotización formal.
+                    Revisa los servicios seleccionados, el tamaño de organización y el nivel de
+                    complejidad considerados antes de solicitar tu cotización formal.
                 </p>
             </div>
 
-            {/* Selected services */}
+            {/* Selected services with adjusted referential prices */}
             <div className="bg-surface border border-border rounded-xl overflow-hidden">
                 <div className="px-5 py-3.5 border-b border-border flex items-center justify-between gap-3">
                     <h3 className="text-sm font-semibold text-heading">
-                        Servicios incluidos ({estimate.services.length})
+                        Servicios seleccionados ({estimate.pricedServices.length})
                     </h3>
                     <button
                         type="button"
@@ -78,12 +80,14 @@ const StepEstimateSummary = ({
                 </div>
 
                 <ul className="divide-y divide-border/70">
-                    {estimate.services.map((service) => {
+                    {estimate.pricedServices.map((service) => {
                         const category = getCategoryById(service.categoryId);
                         const priceText =
-                            service.pricingType === 'from'
-                                ? `Desde ${formatCLP(service.basePrice)}`
-                                : formatCLP(service.basePrice);
+                            service.adjustedPrice === null
+                                ? 'Evaluación personalizada'
+                                : service.pricingType === 'from'
+                                  ? `Desde ${formatCLP(service.adjustedPrice)}`
+                                  : formatCLP(service.adjustedPrice);
 
                         return (
                             <li
@@ -112,25 +116,25 @@ const StepEstimateSummary = ({
             {/* Project context */}
             <div className="bg-surface border border-border rounded-xl p-5 space-y-3">
                 <h3 className="text-sm font-semibold text-heading">
-                    Características del proyecto
+                    Parámetros considerados
                 </h3>
                 <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
                     <div className="bg-background/60 border border-border/70 rounded-lg px-3.5 py-2.5">
-                        <dt className="text-xs text-text-muted">Tipo de organización</dt>
-                        <dd className="font-medium text-heading mt-0.5">
-                            {getLabel(ORGANIZATION_TYPES, details.organizationType)}
-                        </dd>
-                    </div>
-                    <div className="bg-background/60 border border-border/70 rounded-lg px-3.5 py-2.5">
-                        <dt className="text-xs text-text-muted">Tamaño aproximado</dt>
+                        <dt className="text-xs text-text-muted">Tamaño de organización</dt>
                         <dd className="font-medium text-heading mt-0.5">
                             {getLabel(ORGANIZATION_SIZES, details.organizationSize)}
                         </dd>
                     </div>
                     <div className="bg-background/60 border border-border/70 rounded-lg px-3.5 py-2.5">
-                        <dt className="text-xs text-text-muted">Complejidad</dt>
+                        <dt className="text-xs text-text-muted">Nivel de complejidad</dt>
                         <dd className="font-medium text-heading mt-0.5">
                             {getLabel(PROJECT_COMPLEXITIES, details.complexity)}
+                        </dd>
+                    </div>
+                    <div className="bg-background/60 border border-border/70 rounded-lg px-3.5 py-2.5">
+                        <dt className="text-xs text-text-muted">Tipo de organización</dt>
+                        <dd className="font-medium text-heading mt-0.5">
+                            {getLabel(ORGANIZATION_TYPES, details.organizationType)}
                         </dd>
                     </div>
                     <div className="bg-background/60 border border-border/70 rounded-lg px-3.5 py-2.5">
@@ -150,75 +154,109 @@ const StepEstimateSummary = ({
                 )}
             </div>
 
-            {/* Financial breakdown */}
-            <div className="bg-surface border border-border rounded-xl p-5 space-y-4">
-                <div className="space-y-2.5 text-sm">
-                    <div className="flex items-center justify-between gap-4">
-                        <span className="text-text-muted">Subtotal referencial</span>
-                        <span className="font-mono font-semibold text-heading">
-                            {subtotalText}
+            {/* Financial breakdown or Custom Evaluation block */}
+            {estimate.isCustomEvaluationOnly ? (
+                <div className="bg-surface border border-primary/40 rounded-xl p-6 space-y-4">
+                    <div className="space-y-1.5">
+                        <span className="text-xs font-code uppercase tracking-wider text-primary font-semibold">
+                            Organización de más de 100 usuarios
                         </span>
+                        <h3 className="text-xl font-bold text-heading">
+                            Requiere evaluación personalizada
+                        </h3>
+                        <p className="text-sm text-text-muted leading-relaxed">
+                            Para organizaciones con más de 100 usuarios no mostramos un precio
+                            cerrado automático, ya que el alcance depende de la cantidad de activos,
+                            sedes y sistemas involucrados.
+                        </p>
                     </div>
 
-                    {estimate.taxEnabled && (
+                    <div className="flex flex-col sm:flex-row gap-3 pt-1">
+                        <button
+                            type="button"
+                            onClick={() => onRequestFormalQuote(true)}
+                            className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg font-semibold text-sm text-background bg-primary hover:bg-primary-hover transition-colors"
+                        >
+                            <span>Solicitar evaluación personalizada</span>
+                            <ArrowRight className="w-4 h-4" />
+                        </button>
+                        <Link
+                            to={NAV_ROUTES.contact}
+                            className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg font-semibold text-sm border border-border bg-background text-heading hover:border-primary/50 transition-colors"
+                        >
+                            <span>Contactar directamente a EclipSec</span>
+                        </Link>
+                    </div>
+                </div>
+            ) : (
+                <div className="bg-surface border border-border rounded-xl p-5 space-y-4">
+                    <div className="space-y-2.5 text-sm">
                         <div className="flex items-center justify-between gap-4">
-                            <span className="text-text-muted">{estimate.taxLabel}</span>
+                            <span className="text-text-muted">Subtotal referencial ajustado</span>
                             <span className="font-mono font-semibold text-heading">
-                                {taxText}
+                                {subtotalText}
                             </span>
+                        </div>
+
+                        {estimate.taxEnabled && (
+                            <div className="flex items-center justify-between gap-4">
+                                <span className="text-text-muted">{estimate.taxLabel}</span>
+                                <span className="font-mono font-semibold text-heading">
+                                    {taxText}
+                                </span>
+                            </div>
+                        )}
+
+                        <div className="pt-3 border-t border-border flex items-baseline justify-between gap-4">
+                            <span className="text-base font-bold text-heading">Total estimado</span>
+                            <span className="font-mono text-xl font-bold text-primary">
+                                {totalText}
+                            </span>
+                        </div>
+                    </div>
+
+                    {estimate.rangeExplanation && (
+                        <p className="text-xs text-text-muted leading-relaxed bg-background/70 border border-border/70 rounded-lg p-3">
+                            {estimate.rangeExplanation}
+                        </p>
+                    )}
+
+                    {estimate.scopeFactors.length > 0 && (
+                        <div className="space-y-1.5 pt-1">
+                            <p className="text-xs font-semibold text-heading">
+                                Criterios considerados en el cálculo:
+                            </p>
+                            <ul className="space-y-1 text-xs text-text-muted">
+                                {estimate.scopeFactors.map((factor) => (
+                                    <li key={factor} className="flex items-start gap-2">
+                                        <CheckCircle2 className="w-3.5 h-3.5 text-primary shrink-0 mt-0.5" />
+                                        <span>{factor}</span>
+                                    </li>
+                                ))}
+                            </ul>
                         </div>
                     )}
 
-                    <div className="pt-3 border-t border-border flex items-baseline justify-between gap-4">
-                        <span className="text-base font-bold text-heading">Total estimado</span>
-                        <span className="font-mono text-xl font-bold text-primary">
-                            {totalText}
-                        </span>
-                    </div>
+                    {estimate.taxEnabled && (
+                        <p className="text-[11px] text-text-muted/80">{estimate.taxNote}</p>
+                    )}
                 </div>
+            )}
 
-                {estimate.rangeExplanation && (
-                    <p className="text-xs text-text-muted leading-relaxed bg-background/70 border border-border/70 rounded-lg p-3">
-                        {estimate.rangeExplanation}
-                    </p>
-                )}
-
-                {estimate.scopeFactors.length > 0 && (
-                    <div className="space-y-1.5 pt-1">
-                        <p className="text-xs font-semibold text-heading">
-                            Factores considerados en el alcance:
-                        </p>
-                        <ul className="space-y-1 text-xs text-text-muted">
-                            {estimate.scopeFactors.map((factor) => (
-                                <li key={factor} className="flex items-start gap-2">
-                                    <CheckCircle2 className="w-3.5 h-3.5 text-primary shrink-0 mt-0.5" />
-                                    <span>{factor}</span>
-                                </li>
-                            ))}
-                        </ul>
-                    </div>
-                )}
-
-                {estimate.taxEnabled && (
-                    <p className="text-[11px] text-text-muted/80">{estimate.taxNote}</p>
-                )}
-            </div>
-
-            {/* Transparency & Disclaimer */}
+            {/* Required commercial notice */}
             <div
                 role="note"
                 className="p-4 rounded-xl bg-primary/5 border border-primary/25 flex items-start gap-3"
             >
                 <AlertTriangle className="w-5 h-5 text-primary shrink-0 mt-0.5" />
-                <div className="text-xs text-text leading-relaxed space-y-1">
+                <div className="text-xs text-text leading-relaxed space-y-1.5">
                     <p className="font-semibold text-heading">
-                        Estimación aproximada sujeta a evaluación de alcance
+                        Aviso de evaluación comercial y ajuste de alcance
                     </p>
-                    <p className="text-text-muted">
-                        Este monto es únicamente referencial y puede variar tras la revisión
-                        técnica de tus requerimientos, activos y plazos por parte de EclipSec. No
-                        constituye contratación automática ni garantiza resultados de seguridad o
-                        cumplimiento normativo.
+                    <p className="text-text-muted">{estimate.adjustmentNote}</p>
+                    <p className="text-text-muted/90">
+                        Esta estimación no constituye contratación automática ni garantiza resultados
+                        de seguridad o cumplimiento normativo.
                     </p>
                 </div>
             </div>
@@ -233,25 +271,41 @@ const StepEstimateSummary = ({
                     <span>Volver a características</span>
                 </button>
 
-                <div className="flex flex-col sm:flex-row gap-3">
-                    <button
-                        type="button"
-                        onClick={() => onRequestFormalQuote(true)}
-                        className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg text-sm font-semibold border border-primary/50 bg-surface text-heading hover:border-primary hover:text-primary transition-colors"
-                    >
-                        <Shield className="w-4 h-4 text-primary" />
-                        <span>Solicitar evaluación personalizada</span>
-                    </button>
+                {!estimate.isCustomEvaluationOnly && (
+                    <div className="flex flex-col sm:flex-row gap-3">
+                        {estimate.requiresHumanEvaluation ? (
+                            <Link
+                                to={NAV_ROUTES.contact}
+                                className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg text-sm font-semibold border border-primary/50 bg-surface text-heading hover:border-primary hover:text-primary transition-colors"
+                            >
+                                <span>Contactar directamente</span>
+                            </Link>
+                        ) : (
+                            <button
+                                type="button"
+                                onClick={() => onRequestFormalQuote(true)}
+                                className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg text-sm font-semibold border border-primary/50 bg-surface text-heading hover:border-primary hover:text-primary transition-colors"
+                            >
+                                <span>Solicitar evaluación personalizada</span>
+                            </button>
+                        )}
 
-                    <button
-                        type="button"
-                        onClick={() => onRequestFormalQuote(false)}
-                        className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-lg font-semibold text-sm text-background bg-primary hover:bg-primary-hover transition-colors shadow-sm"
-                    >
-                        <span>Solicitar cotización formal</span>
-                        <ArrowRight className="w-4 h-4" />
-                    </button>
-                </div>
+                        <button
+                            type="button"
+                            onClick={() =>
+                                onRequestFormalQuote(estimate.requiresHumanEvaluation)
+                            }
+                            className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-lg font-semibold text-sm text-background bg-primary hover:bg-primary-hover transition-colors shadow-sm"
+                        >
+                            <span>
+                                {estimate.requiresHumanEvaluation
+                                    ? 'Solicitar evaluación personalizada'
+                                    : 'Solicitar cotización formal'}
+                            </span>
+                            <ArrowRight className="w-4 h-4" />
+                        </button>
+                    </div>
+                )}
             </div>
         </section>
     );

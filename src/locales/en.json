@@ -57,9 +57,10 @@
         }
     },
     "hero": {
-        "title": "We Audit the Invisible. We Protect the Essential.",
-        "subtitle": "Specialized consulting in Pentesting, Red Teaming, and Compliance.",
-        "cta": "Request Audit"
+        "title": "Security, technology, and trust for organizations.",
+        "subtitle": "We help organizations identify risks, strengthen their digital security, and build technology solutions through cybersecurity, consulting, and software development.",
+        "cta": "Get a Project Quote",
+        "cta_secondary": "Explore Services"
     },
     "home": {
         "ucn": {

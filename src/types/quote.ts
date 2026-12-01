@@ -7,19 +7,12 @@ export type QuoteCategoryId =
 
 export type PricingType = 'fixed' | 'from';
 
-export type QuoteCategoryIconName =
-    | 'ShieldAlert'
-    | 'FileCheck2'
-    | 'ServerCog'
-    | 'Code2'
-    | 'GraduationCap';
-
 export interface QuoteCategory {
     id: QuoteCategoryId;
+    order: string;
     name: string;
     shortName: string;
     description: string;
-    iconName: QuoteCategoryIconName;
 }
 
 export interface QuoteService {
@@ -52,22 +45,49 @@ export interface QuoteTaxConfig {
     note: string;
 }
 
+export interface ServicePriceInput {
+    basePrice: number;
+    organizationSize: OrganizationSize | '';
+    complexity: ProjectComplexity | '';
+    categoryId: QuoteCategoryId;
+    serviceId: string;
+    pricingType?: PricingType;
+}
+
+export interface ServicePriceResult {
+    basePrice: number;
+    adjustedPrice: number | null;
+    isCustomEvaluationOnly: boolean;
+    requiresHumanEvaluation: boolean;
+    isRange: boolean;
+}
+
+export interface PricedQuoteService extends QuoteService {
+    adjustedPrice: number | null;
+}
+
 export interface QuoteEstimate {
     services: QuoteService[];
-    subtotalMin: number;
+    pricedServices: PricedQuoteService[];
+    baseSubtotal: number;
+    isCustomEvaluationOnly: boolean;
+    subtotalMin: number | null;
     subtotalMax: number | null;
     taxEnabled: boolean;
     taxLabel: string;
     taxRate: number;
-    taxMin: number;
+    taxMin: number | null;
     taxMax: number | null;
-    totalMin: number;
+    totalMin: number | null;
     totalMax: number | null;
+    organizationSizeLabel: string;
+    complexityLabel: string;
     isRange: boolean;
     isOpenEnded: boolean;
     requiresHumanEvaluation: boolean;
     scopeFactors: string[];
     rangeExplanation: string | null;
+    adjustmentNote: string;
     taxNote: string;
 }
 

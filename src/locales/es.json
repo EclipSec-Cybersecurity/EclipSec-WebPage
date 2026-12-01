@@ -57,9 +57,10 @@
         }
     },
     "hero": {
-        "title": "Auditamos lo Invisible. Protegemos lo Esencial.",
-        "subtitle": "Consultoría especializada en Pentesting, Red Teaming y Cumplimiento Normativo.",
-        "cta": "Solicitar Auditoría"
+        "title": "Seguridad, tecnología y confianza para organizaciones.",
+        "subtitle": "Ayudamos a organizaciones a identificar riesgos, fortalecer su seguridad digital y desarrollar soluciones tecnológicas mediante ciberseguridad, consultoría y desarrollo de software.",
+        "cta": "Cotizar un proyecto",
+        "cta_secondary": "Explorar servicios"
     },
     "home": {
         "ucn": {

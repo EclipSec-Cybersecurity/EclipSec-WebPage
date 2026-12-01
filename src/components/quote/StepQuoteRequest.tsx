@@ -192,11 +192,13 @@ const StepQuoteRequest = ({
         );
     }
 
-    const totalText = formatEstimateAmount(
-        estimate.totalMin,
-        estimate.totalMax,
-        estimate.isOpenEnded
-    );
+    const totalText = estimate.isCustomEvaluationOnly
+        ? 'Evaluación personalizada (> 100 usuarios)'
+        : formatEstimateAmount(
+              estimate.totalMin,
+              estimate.totalMax,
+              estimate.isOpenEnded
+          );
 
     return (
         <section aria-labelledby="step-request-heading" className="space-y-6">

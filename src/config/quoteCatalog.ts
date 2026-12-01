@@ -16,46 +16,78 @@ export const QUOTE_TAX_CONFIG: QuoteTaxConfig = {
     note: 'Valores netos referenciales en CLP; el IVA (19%) se muestra como referencia tributaria chilena y se confirma en la cotización formal.',
 };
 
+export const ORGANIZATION_SIZE_FACTORS: Record<OrganizationSize, number | null> = {
+    '1-10': 0.8,
+    '11-50': 0.9,
+    '51-100': 1.0,
+    '100+': null,
+};
+
+export const COMPLEXITY_FACTORS: Record<ProjectComplexity, number> = {
+    basic: 1.0,
+    intermediate: 1.1,
+    advanced: 1.25,
+};
+
+export const QUOTE_PRICING_LIMITS = {
+    minCombinedFactor: 0.8,
+    maxCombinedFactor: 1.25,
+} as const;
+
+export const getOrganizationSizeFactor = (
+    size: OrganizationSize | '' | undefined
+): number | null => {
+    if (!size) return 1.0;
+    return ORGANIZATION_SIZE_FACTORS[size];
+};
+
+export const getComplexityFactor = (
+    complexity: ProjectComplexity | '' | undefined
+): number => {
+    if (!complexity) return 1.0;
+    return COMPLEXITY_FACTORS[complexity];
+};
+
 export const QUOTE_CATEGORIES: QuoteCategory[] = [
     {
         id: 'offensive-security',
+        order: '01',
         name: 'Ciberseguridad ofensiva',
         shortName: 'Ciberseguridad',
         description:
             'Evaluaciones técnicas orientadas a detectar brechas y vulnerabilidades en aplicaciones, servidores e infraestructura.',
-        iconName: 'ShieldAlert',
     },
     {
         id: 'grc',
+        order: '02',
         name: 'Seguridad de la información y GRC',
         shortName: 'Seguridad y GRC',
         description:
             'Diagnósticos, matrices de riesgo, políticas y base documental para fortalecer la gobernanza de seguridad.',
-        iconName: 'FileCheck2',
     },
     {
         id: 'business-continuity',
+        order: '03',
         name: 'Continuidad operacional',
         shortName: 'Continuidad',
         description:
             'Estrategias de respaldo, definición de objetivos de recuperación, planes DRP y ejercicios de resiliencia.',
-        iconName: 'ServerCog',
     },
     {
         id: 'software-devsecops',
+        order: '04',
         name: 'Desarrollo de software y DevSecOps',
         shortName: 'Software y DevSecOps',
         description:
             'Construcción de sitios, plataformas web, APIs, automatizaciones y pipelines con prácticas de seguridad integradas.',
-        iconName: 'Code2',
     },
     {
         id: 'training',
+        order: '05',
         name: 'Capacitación y concientización',
         shortName: 'Capacitación',
         description:
             'Charlas, talleres prácticos y programas para fortalecer el criterio técnico y humano frente a incidentes.',
-        iconName: 'GraduationCap',
     },
 ];
 
@@ -439,12 +471,12 @@ export const ORGANIZATION_SIZES: SelectOption<OrganizationSize>[] = [
     {
         value: '51-100',
         label: '51–100 usuarios',
-        description: 'Múltiples áreas, activos y flujos operativos.',
+        description: 'Referencia estándar del catálogo para múltiples áreas y activos.',
     },
     {
         value: '100+',
         label: 'Más de 100 usuarios',
-        description: 'Requiere dimensionamiento específico del alcance.',
+        description: 'Requiere evaluación personalizada del alcance y los activos.',
     },
 ];
 
