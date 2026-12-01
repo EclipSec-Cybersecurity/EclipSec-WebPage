@@ -1,15 +1,20 @@
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Calculator } from 'lucide-react';
+import { BookOpen, Calculator } from 'lucide-react';
 import QuoteLiveSummary from '../components/quote/QuoteLiveSummary';
 import QuoteStepper from '../components/quote/QuoteStepper';
+import QuoteUserGuideModal from '../components/quote/QuoteUserGuideModal';
 import StepCategory from '../components/quote/StepCategory';
 import StepEstimateSummary from '../components/quote/StepEstimateSummary';
 import StepProjectDetails from '../components/quote/StepProjectDetails';
 import StepQuoteRequest from '../components/quote/StepQuoteRequest';
 import StepServices from '../components/quote/StepServices';
-import { QUOTE_CATEGORIES, getCategoryById } from '../config/quoteCatalog';
+import {
+    QUOTE_CATEGORIES,
+    QUOTE_SERVICES,
+    getCategoryById,
+} from '../config/quoteCatalog';
 import { calculateQuoteEstimate } from '../lib/quoteEstimator';
 import type { ProjectDetails, QuoteCategoryId, QuoteStep } from '../types/quote';
 
@@ -23,20 +28,29 @@ const INITIAL_PROJECT_DETAILS: ProjectDetails = {
 
 const Quote = () => {
     const [searchParams] = useSearchParams();
-    const initialCategoryParam = searchParams.get('categoria');
-    const resolvedInitialCategory: QuoteCategoryId =
-        initialCategoryParam && getCategoryById(initialCategoryParam)
-            ? (initialCategoryParam as QuoteCategoryId)
-            : QUOTE_CATEGORIES[0].id;
+    const initialServiceParam = searchParams.get('servicio');
+    const preselectedService = initialServiceParam
+        ? QUOTE_SERVICES.find((s) => s.id === initialServiceParam)
+        : undefined;
 
-    const [currentStep, setCurrentStep] = useState<QuoteStep>(1);
-    const [maxVisitedStep, setMaxVisitedStep] = useState<QuoteStep>(1);
+    const initialCategoryParam = searchParams.get('categoria');
+    const resolvedInitialCategory: QuoteCategoryId = preselectedService
+        ? preselectedService.categoryId
+        : initialCategoryParam && getCategoryById(initialCategoryParam)
+          ? (initialCategoryParam as QuoteCategoryId)
+          : QUOTE_CATEGORIES[0].id;
+
+    const [currentStep, setCurrentStep] = useState<QuoteStep>(preselectedService ? 2 : 1);
+    const [maxVisitedStep, setMaxVisitedStep] = useState<QuoteStep>(preselectedService ? 2 : 1);
     const [activeCategoryId, setActiveCategoryId] =
         useState<QuoteCategoryId>(resolvedInitialCategory);
-    const [selectedServiceIds, setSelectedServiceIds] = useState<string[]>([]);
+    const [selectedServiceIds, setSelectedServiceIds] = useState<string[]>(
+        preselectedService ? [preselectedService.id] : []
+    );
     const [projectDetails, setProjectDetails] =
         useState<ProjectDetails>(INITIAL_PROJECT_DETAILS);
     const [personalizedEvaluation, setPersonalizedEvaluation] = useState(false);
+    const [guideOpen, setGuideOpen] = useState(false);
 
     const estimate = useMemo(
         () => calculateQuoteEstimate(selectedServiceIds, projectDetails),
@@ -92,20 +106,33 @@ const Quote = () => {
                     initial={{ opacity: 0, y: -12 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.45 }}
-                    className="max-w-3xl mb-10"
+                    className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10"
                 >
-                    <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 border border-primary/25 text-primary text-xs font-semibold uppercase tracking-wider mb-4">
-                        <Calculator className="w-3.5 h-3.5" />
-                        <span>Cotizador referencial EclipSec</span>
+                    <div className="max-w-3xl">
+                        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 border border-primary/25 text-primary text-xs font-semibold uppercase tracking-wider mb-4">
+                            <Calculator className="w-3.5 h-3.5" />
+                            <span>Cotizador referencial EclipSec</span>
+                        </div>
+                        <h1 className="text-3xl md:text-5xl font-bold text-heading tracking-tight">
+                            Cotiza tu proyecto
+                        </h1>
+                        <p className="text-base md:text-lg text-text-muted mt-3 leading-relaxed">
+                            Selecciona los servicios y el contexto de tu organización para obtener una
+                            estimación referencial transparente. Toda cotización formal se valida junto
+                            a nuestro equipo técnico.
+                        </p>
                     </div>
-                    <h1 className="text-3xl md:text-5xl font-bold text-heading tracking-tight">
-                        Cotiza tu proyecto
-                    </h1>
-                    <p className="text-base md:text-lg text-text-muted mt-3 leading-relaxed">
-                        Selecciona los servicios y el contexto de tu organización para obtener una
-                        estimación referencial transparente. Toda cotización formal se valida junto
-                        a nuestro equipo técnico.
-                    </p>
+
+                    <div className="shrink-0">
+                        <button
+                            type="button"
+                            onClick={() => setGuideOpen(true)}
+                            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold border border-border bg-surface text-heading hover:border-primary/60 hover:text-primary transition-colors"
+                        >
+                            <BookOpen className="w-4 h-4 text-primary" />
+                            <span>Guía de usuario</span>
+                        </button>
+                    </div>
                 </motion.div>
 
                 <QuoteStepper
@@ -202,6 +229,8 @@ const Quote = () => {
                     </div>
                 </div>
             </div>
+
+            <QuoteUserGuideModal isOpen={guideOpen} onClose={() => setGuideOpen(false)} />
         </div>
     );
 };

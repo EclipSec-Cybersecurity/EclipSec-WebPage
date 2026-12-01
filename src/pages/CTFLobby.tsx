@@ -18,6 +18,7 @@ import {
   ExternalLink,
   ChevronRight,
   LayoutGrid,
+  List,
   Users,
   Lightbulb,
   RefreshCw,
@@ -160,6 +161,7 @@ const CTFLobby = () => {
   const [difficulty, setDifficulty] = useState("");
   const [status, setStatus] = useState<StatusFilter>("ALL");
   const [sort, setSort] = useState<SortKey>("RECOMMENDED");
+  const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
 
   // Selected challenge modal state
   const [selectedChallenge, setSelectedChallenge] =
@@ -378,9 +380,21 @@ const CTFLobby = () => {
             animate={{ opacity: 1, y: 0 }}
             className="flex flex-wrap items-center justify-between border-b border-[#00ff41]/20 pb-4 mb-8 gap-4"
           >
-            <div className="flex items-center gap-3">
-              <div className="p-2 border-2 border-[#00ff41] rounded-lg shadow-[0_0_15px_rgba(0,255,65,0.3)]">
-                <Shield className="w-7 h-7 text-[#00ff41]" />
+            <div className="flex items-center gap-3.5">
+              <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-[#0a0a0a] border border-[#00ff41]/30 shadow-[0_0_15px_rgba(0,255,65,0.12)]">
+                <img
+                  src="/images/EclipSecLogo.png"
+                  alt="Logo EclipSec"
+                  className="w-8 h-8 object-contain"
+                />
+                <span className="text-xs text-gray-500 font-bold" aria-hidden="true">
+                  ×
+                </span>
+                <img
+                  src="/images/ucn-colaboracion.png"
+                  alt="Logo Academia de Ciberseguridad UCN"
+                  className="h-8 w-auto max-w-[76px] object-contain"
+                />
               </div>
               <div>
                 <h1 className="text-xl font-black tracking-widest uppercase text-white flex items-center gap-2">
@@ -390,7 +404,7 @@ const CTFLobby = () => {
                   </span>
                 </h1>
                 <p className="text-xs text-gray-400">
-                  EclipSec Cyber Range Platform
+                  EclipSec × Academia de Ciberseguridad UCN
                 </p>
               </div>
             </div>
@@ -455,87 +469,93 @@ const CTFLobby = () => {
             )}
           </motion.div>
 
-          {/* ── Player progress overview ── */}
+          {/* ── Player progress overview (Bento layout) ── */}
           <motion.section
             aria-label="Progreso del jugador"
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
-            className="border border-[#00ff41]/30 bg-[#0a0a0a]/90 rounded-2xl p-6 mb-8 shadow-[0_0_20px_rgba(0,255,65,0.05)]"
+            className="border border-[#00ff41]/30 bg-[#0a0a0a]/90 rounded-2xl p-6 mb-8 shadow-[0_0_20px_rgba(0,255,65,0.05)] relative overflow-hidden"
           >
-            <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-6">
-              <div className="flex items-center gap-3">
-                <Target className="w-8 h-8 text-[#00ff41] shrink-0" />
+            <span
+              aria-hidden="true"
+              className="absolute top-0 left-0 right-0 h-0.5 bg-gradient-to-r from-[#00ff41]/70 via-[#00ff41]/25 to-transparent"
+            />
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+              <div className="lg:col-span-7 space-y-4">
+                <div className="flex items-center gap-3">
+                  <Target className="w-7 h-7 text-[#00ff41] shrink-0" />
+                  <div>
+                    <h2 className="text-lg font-black text-white tracking-wide">
+                      Tu progreso en la arena
+                    </h2>
+                    <p className="text-xs text-gray-400">
+                      {progress.total > 0
+                        ? `${progress.total} retos activos · ${progress.totalPoints} PTS en juego`
+                        : "Aún no hay retos activos."}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Overall progress bar */}
                 <div>
-                  <h2 className="text-lg font-black text-white tracking-wide">
-                    Tu progreso en la arena
-                  </h2>
-                  <p className="text-xs text-gray-400">
-                    {progress.total > 0
-                      ? `${progress.total} retos activos · ${progress.totalPoints} PTS en juego`
-                      : "Aún no hay retos activos."}
-                  </p>
+                  <div
+                    role="progressbar"
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={progress.percent}
+                    aria-label="Retos resueltos"
+                    className="h-2 w-full rounded-full bg-black border border-[#00ff41]/20 overflow-hidden"
+                  >
+                    <div
+                      className="h-full bg-[#00ff41] shadow-[0_0_10px_rgba(0,255,65,0.6)] transition-all duration-500"
+                      style={{ width: `${progress.percent}%` }}
+                    />
+                  </div>
+                  <div className="mt-1.5 text-[10px] text-gray-500 text-right">
+                    {progress.percent}% completado
+                  </div>
                 </div>
               </div>
 
-              <div className="grid grid-cols-3 gap-6 text-center md:text-right">
-                <div>
+              <div className="lg:col-span-5 grid grid-cols-3 gap-3">
+                <div className="rounded-xl bg-black/70 border border-[#00ff41]/20 p-3 text-center">
                   <div className="text-[10px] text-gray-400 uppercase tracking-widest">
                     Resueltos
                   </div>
-                  <div className="text-xl font-black text-[#00ff41]">
+                  <div className="text-lg sm:text-xl font-black text-[#00ff41] mt-0.5">
                     {progress.solvedCount}
-                    <span className="text-gray-500 text-sm">
+                    <span className="text-gray-500 text-xs">
                       {" "}
                       / {progress.total}
                     </span>
                   </div>
                 </div>
-                <div>
+                <div className="rounded-xl bg-black/70 border border-[#00ff41]/20 p-3 text-center">
                   <div className="text-[10px] text-gray-400 uppercase tracking-widest">
                     Puntos
                   </div>
-                  <div className="text-xl font-black text-white">
+                  <div className="text-lg sm:text-xl font-black text-white mt-0.5">
                     {progress.earnedPoints}
-                    <span className="text-gray-500 text-sm">
+                    <span className="text-gray-500 text-xs">
                       {" "}
                       / {progress.totalPoints}
                     </span>
                   </div>
                 </div>
-                <div>
+                <div className="rounded-xl bg-black/70 border border-[#00ff41]/20 p-3 text-center">
                   <div className="text-[10px] text-gray-400 uppercase tracking-widest">
                     Ranking
                   </div>
-                  <div className="text-xl font-black text-white">
+                  <div className="text-lg sm:text-xl font-black text-white mt-0.5">
                     {currentUser?.globalRank ?? "—"}
                   </div>
                 </div>
               </div>
             </div>
 
-            {/* Overall progress bar */}
-            <div className="mt-5">
-              <div
-                role="progressbar"
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={progress.percent}
-                aria-label="Retos resueltos"
-                className="h-2 w-full rounded-full bg-black border border-[#00ff41]/20 overflow-hidden"
-              >
-                <div
-                  className="h-full bg-[#00ff41] shadow-[0_0_10px_rgba(0,255,65,0.6)] transition-all duration-500"
-                  style={{ width: `${progress.percent}%` }}
-                />
-              </div>
-              <div className="mt-1 text-[10px] text-gray-500 text-right">
-                {progress.percent}% completado
-              </div>
-            </div>
-
             {/* Per-category progress chips (click to filter) */}
             {progress.categories.length > 0 && (
-              <div className="mt-4 flex flex-wrap gap-2">
+              <div className="mt-5 pt-4 border-t border-[#00ff41]/15 flex flex-wrap gap-2">
                 {progress.categories.map(([cat, { total, solved }]) => {
                   const style = catStyle(cat);
                   const active = category.toLowerCase() === cat.toLowerCase();
@@ -589,22 +609,59 @@ const CTFLobby = () => {
                 />
               </div>
 
-              <label className="flex items-center gap-2 text-xs text-gray-300">
-                <span className="uppercase tracking-wider text-gray-400 font-bold">
-                  Orden
-                </span>
-                <select
-                  value={sort}
-                  onChange={(e) => setSort(e.target.value as SortKey)}
-                  className="bg-black border border-[#00ff41]/30 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-[#00ff41]"
+              <div className="flex flex-wrap items-center gap-3">
+                <label className="flex items-center gap-2 text-xs text-gray-300">
+                  <span className="uppercase tracking-wider text-gray-400 font-bold">
+                    Orden
+                  </span>
+                  <select
+                    value={sort}
+                    onChange={(e) => setSort(e.target.value as SortKey)}
+                    className="bg-black border border-[#00ff41]/30 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-[#00ff41]"
+                  >
+                    {SORT_OPTIONS.map((o) => (
+                      <option key={o.key} value={o.key}>
+                        {o.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <div
+                  role="group"
+                  aria-label="Vista de ejercicios"
+                  className="inline-flex items-center rounded-xl border border-[#00ff41]/30 bg-black p-0.5"
                 >
-                  {SORT_OPTIONS.map((o) => (
-                    <option key={o.key} value={o.key}>
-                      {o.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
+                  <button
+                    type="button"
+                    aria-label="Vista en cuadrícula"
+                    aria-pressed={viewMode === "grid"}
+                    onClick={() => setViewMode("grid")}
+                    className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold transition-colors ${
+                      viewMode === "grid"
+                        ? "bg-[#00ff41] text-black"
+                        : "text-gray-400 hover:text-white"
+                    }`}
+                  >
+                    <LayoutGrid className="w-3.5 h-3.5" />
+                    <span className="hidden sm:inline">Cuadrícula</span>
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Vista en lista"
+                    aria-pressed={viewMode === "list"}
+                    onClick={() => setViewMode("list")}
+                    className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold transition-colors ${
+                      viewMode === "list"
+                        ? "bg-[#00ff41] text-black"
+                        : "text-gray-400 hover:text-white"
+                    }`}
+                  >
+                    <List className="w-3.5 h-3.5" />
+                    <span className="hidden sm:inline">Lista</span>
+                  </button>
+                </div>
+              </div>
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[#00ff41]/10">
@@ -696,10 +753,17 @@ const CTFLobby = () => {
               </button>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div
+              className={
+                viewMode === "grid"
+                  ? "grid grid-cols-1 md:grid-cols-2 gap-5"
+                  : "flex flex-col gap-3.5"
+              }
+            >
               {visibleChallenges.map((ch, idx) => {
                 const diff = diffStyle(ch.difficulty);
                 const cat = catStyle(ch.category);
+                const orderNumber = String(idx + 1).padStart(2, "0");
 
                 return (
                   <motion.article
@@ -707,64 +771,81 @@ const CTFLobby = () => {
                     initial={{ opacity: 0, y: 12 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: Math.min(idx, 8) * 0.04 }}
-                    className={`group border rounded-2xl p-5 bg-[#0a0a0a]/90 backdrop-blur flex flex-col justify-between relative overflow-hidden transition-all duration-300 hover:-translate-y-0.5 ${
+                    className={`group border rounded-2xl p-5 bg-[#0a0a0a]/90 backdrop-blur relative overflow-hidden transition-all duration-300 hover:-translate-y-0.5 ${
+                      viewMode === "list"
+                        ? "flex flex-col md:flex-row md:items-center justify-between gap-4"
+                        : "flex flex-col justify-between"
+                    } ${
                       ch.is_solved
                         ? "border-[#00ff41] shadow-[0_0_20px_rgba(0,255,65,0.15)]"
                         : "border-[#00ff41]/20 hover:border-[#00ff41]/60 shadow-lg"
                     }`}
                   >
-                    {/* Difficulty accent bar */}
+                    {/* Top editorial accent line by difficulty */}
                     <span
-                      aria-hidden
-                      className="absolute left-0 top-0 h-full w-1"
+                      aria-hidden="true"
+                      className="absolute top-0 left-0 h-0.5 w-16 group-hover:w-full transition-all duration-300"
                       style={{
                         backgroundColor: diff.color,
-                        opacity: ch.is_solved ? 1 : 0.6,
+                        opacity: ch.is_solved ? 1 : 0.75,
                       }}
                     />
 
-                    <div className="flex items-center justify-between gap-2 mb-3 pl-2">
-                      <div
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border text-xs font-bold uppercase tracking-wider"
-                        style={{
-                          borderColor: `${cat.color}60`,
-                          backgroundColor: `${cat.color}15`,
-                          color: cat.color,
-                        }}
-                      >
-                        {cat.icon}
-                        {ch.category}
+                    <div className={viewMode === "list" ? "flex-1 min-w-0" : ""}>
+                      <div className="flex items-center justify-between gap-2 mb-3">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="font-mono text-[11px] font-bold px-2 py-0.5 rounded bg-black border border-[#00ff41]/25 text-gray-400">
+                            {orderNumber}
+                          </span>
+                          <div
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border text-xs font-bold uppercase tracking-wider"
+                            style={{
+                              borderColor: `${cat.color}60`,
+                              backgroundColor: `${cat.color}15`,
+                              color: cat.color,
+                            }}
+                          >
+                            {cat.icon}
+                            {ch.category}
+                          </div>
+                        </div>
+
+                        <span
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-bold border shrink-0"
+                          style={{
+                            borderColor: diff.border,
+                            backgroundColor: diff.bg,
+                            color: diff.color,
+                          }}
+                        >
+                          {diff.icon}
+                          {ch.difficulty}
+                        </span>
                       </div>
 
-                      <span
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-bold border"
-                        style={{
-                          borderColor: diff.border,
-                          backgroundColor: diff.bg,
-                          color: diff.color,
-                        }}
-                      >
-                        {diff.icon}
-                        {ch.difficulty}
-                      </span>
+                      <div className={viewMode === "list" ? "" : "mb-4"}>
+                        <h3 className="text-base font-bold text-white mb-1.5 line-clamp-1 flex items-center gap-2 group-hover:text-[#00ff41] transition-colors">
+                          {ch.is_solved && (
+                            <CheckCircle2
+                              className="w-4 h-4 text-[#00ff41] shrink-0"
+                              aria-label="Resuelto"
+                            />
+                          )}
+                          {ch.title}
+                        </h3>
+                        <p className="text-xs text-gray-400 line-clamp-2 leading-relaxed">
+                          {ch.description}
+                        </p>
+                      </div>
                     </div>
 
-                    <div className="mb-4 pl-2">
-                      <h3 className="text-base font-bold text-white mb-1.5 line-clamp-1 flex items-center gap-2 group-hover:text-[#00ff41] transition-colors">
-                        {ch.is_solved && (
-                          <CheckCircle2
-                            className="w-4 h-4 text-[#00ff41] shrink-0"
-                            aria-label="Resuelto"
-                          />
-                        )}
-                        {ch.title}
-                      </h3>
-                      <p className="text-xs text-gray-400 line-clamp-2 leading-relaxed">
-                        {ch.description}
-                      </p>
-                    </div>
-
-                    <div className="pt-3 pl-2 border-t border-[#00ff41]/10 flex items-center justify-between gap-3">
+                    <div
+                      className={
+                        viewMode === "list"
+                          ? "flex items-center justify-between md:justify-end gap-5 pt-3 md:pt-0 border-t md:border-t-0 md:border-l border-[#00ff41]/10 md:pl-5 shrink-0"
+                          : "pt-3 border-t border-[#00ff41]/10 flex items-center justify-between gap-3"
+                      }
+                    >
                       <div className="flex items-center gap-4">
                         <div>
                           <div className="text-[10px] text-gray-400 uppercase tracking-widest">

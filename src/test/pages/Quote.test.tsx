@@ -26,6 +26,37 @@ describe('Quote Page (Cotiza tu proyecto)', () => {
         expect(screen.getByText('Capacitación y concientización')).toBeInTheDocument();
     });
 
+    it('opens and closes the User Guide modal and category/service info popovers without triggering selection', async () => {
+        const user = userEvent.setup();
+        render(<Quote />);
+
+        // Open User Guide modal
+        await user.click(screen.getByRole('button', { name: /Guía de usuario/i }));
+        const guideDialog = screen.getByRole('dialog');
+        expect(guideDialog).toHaveTextContent(/Cómo usar el cotizador de EclipSec/i);
+        await user.click(screen.getByRole('button', { name: /Entendido/i }));
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+        // Open category info popover without switching active category
+        await user.click(
+            screen.getByRole('button', { name: /Información sobre Seguridad de la información y GRC/i })
+        );
+        expect(screen.getByRole('tooltip')).toHaveTextContent(/Gap Analysis/i);
+        expect(
+            screen.getByRole('button', { name: /^02.*Seguridad de la información y GRC/i })
+        ).toHaveAttribute('aria-pressed', 'false');
+
+        // Advance to Step 2 and open service info popover without checking the service
+        await user.click(screen.getByRole('button', { name: /Explorar servicios/i }));
+        await user.click(
+            screen.getByRole('button', { name: /Información sobre Diagnóstico de seguridad/i })
+        );
+        expect(screen.getByRole('tooltip')).toHaveTextContent(/Referencia base/i);
+        expect(
+            screen.getByRole('checkbox', { name: /Diagnóstico de seguridad/i })
+        ).toHaveAttribute('aria-checked', 'false');
+    });
+
     it('validates mandatory service selection in Step 2 and project fields in Step 3', async () => {
         const user = userEvent.setup();
         render(<Quote />);
@@ -90,7 +121,9 @@ describe('Quote Page (Cotiza tu proyecto)', () => {
         const user = userEvent.setup();
         render(<Quote />);
 
-        await user.click(screen.getByRole('button', { name: /Seguridad de la información y GRC/i }));
+        await user.click(
+            screen.getByRole('button', { name: /^02.*Seguridad de la información y GRC/i })
+        );
         await user.click(screen.getByRole('button', { name: /Explorar servicios/i }));
 
         const gapCheckbox = screen.getByRole('checkbox', { name: /Gap Analysis/i });

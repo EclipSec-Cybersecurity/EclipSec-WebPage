@@ -8,6 +8,7 @@ import {
     type SelectOption,
 } from '../../config/quoteCatalog';
 import type { ProjectDetails } from '../../types/quote';
+import InfoPopover from './InfoPopover';
 
 interface StepProjectDetailsProps {
     details: ProjectDetails;
@@ -18,7 +19,8 @@ interface StepProjectDetailsProps {
 
 interface RadioGroupProps<T extends string> {
     legend: string;
-    name: string;
+    infoTitle: string;
+    infoDescription: string;
     options: SelectOption<T>[];
     value: T | '';
     onSelect: (value: T) => void;
@@ -27,6 +29,8 @@ interface RadioGroupProps<T extends string> {
 
 function OptionRadioGroup<T extends string>({
     legend,
+    infoTitle,
+    infoDescription,
     options,
     value,
     onSelect,
@@ -34,9 +38,17 @@ function OptionRadioGroup<T extends string>({
 }: RadioGroupProps<T>) {
     return (
         <fieldset className="space-y-2.5">
-            <legend className="text-sm font-semibold text-heading">
-                {legend} <span className="text-primary">*</span>
-            </legend>
+            <div className="flex items-center gap-2">
+                <legend className="text-sm font-semibold text-heading">
+                    {legend} <span className="text-primary">*</span>
+                </legend>
+                <InfoPopover
+                    label={`Información sobre ${legend}`}
+                    title={infoTitle}
+                    description={infoDescription}
+                    align="left"
+                />
+            </div>
             <div className={`grid ${columnsClass} gap-3`} role="radiogroup" aria-label={legend}>
                 {options.map((option) => {
                     const isSelected = value === option.value;
@@ -118,22 +130,31 @@ const StepProjectDetails = ({
     return (
         <section aria-labelledby="step-project-heading" className="space-y-6">
             <div>
-                <h2
-                    id="step-project-heading"
-                    className="text-2xl font-bold text-heading tracking-tight"
-                >
-                    3. Características del proyecto
-                </h2>
+                <div className="flex items-center gap-2">
+                    <h2
+                        id="step-project-heading"
+                        className="text-2xl font-bold text-heading tracking-tight"
+                    >
+                        3. Características del proyecto
+                    </h2>
+                    <InfoPopover
+                        label="Información sobre características del proyecto"
+                        title="Paso 3: Contexto y dimensionamiento"
+                        description="Estos parámetros ajustan la estimación referencial según el tamaño real de tu organización y determinan cuándo es necesaria una revisión técnica directa."
+                        align="left"
+                    />
+                </div>
                 <p className="text-sm text-text-muted mt-1.5">
-                    Indícanos el contexto de tu organización para contextualizar la estimación sin
-                    aplicar recargos arbitrarios.
+                    Indícanos el contexto de tu organización para ajustar la referencia de alcance
+                    de forma transparente.
                 </p>
             </div>
 
             <div className="space-y-6">
                 <OptionRadioGroup
                     legend="Tipo de organización"
-                    name="organizationType"
+                    infoTitle="Tipo de organización"
+                    infoDescription="Nos ayuda a contextualizar requisitos operativos o administrativos (por ejemplo, compras públicas o entornos educativos)."
                     options={ORGANIZATION_TYPES}
                     value={details.organizationType}
                     onSelect={(val) => updateField('organizationType', val)}
@@ -142,7 +163,8 @@ const StepProjectDetails = ({
 
                 <OptionRadioGroup
                     legend="Tamaño aproximado"
-                    name="organizationSize"
+                    infoTitle="Tamaño dentro del alcance"
+                    infoDescription="Los valores base corresponden a organizaciones de 51–100 usuarios. Tramos menores ajustan la referencia; más de 100 usuarios activa evaluación personalizada."
                     options={ORGANIZATION_SIZES}
                     value={details.organizationSize}
                     onSelect={(val) => updateField('organizationSize', val)}
@@ -151,7 +173,8 @@ const StepProjectDetails = ({
 
                 <OptionRadioGroup
                     legend="Complejidad estimada"
-                    name="complexity"
+                    infoTitle="Nivel de complejidad"
+                    infoDescription="Refleja el esfuerzo técnico esperado (integraciones, criticidad o cantidad de flujos). Los proyectos avanzados requieren validación manual."
                     options={PROJECT_COMPLEXITIES}
                     value={details.complexity}
                     onSelect={(val) => updateField('complexity', val)}
@@ -160,7 +183,8 @@ const StepProjectDetails = ({
 
                 <OptionRadioGroup
                     legend="Modalidad"
-                    name="modality"
+                    infoTitle="Modalidad de ejecución"
+                    infoDescription="El trabajo remoto permite entrega directa. Las modalidades presencial o mixta requieren coordinar logística y agenda en terreno."
                     options={PROJECT_MODALITIES}
                     value={details.modality}
                     onSelect={(val) => updateField('modality', val)}
@@ -195,8 +219,8 @@ const StepProjectDetails = ({
                         </p>
                         <p className="text-xs text-text-muted mt-1 leading-relaxed">
                             Las características seleccionadas influyen directamente en el esfuerzo
-                            operativo. En el resumen mostraremos una referencia base mínima en lugar
-                            de una cifra definitiva.
+                            operativo. En el resumen evitaremos presentar una cifra definitiva sin
+                            validación técnica previa.
                         </p>
                     </div>
                 </div>

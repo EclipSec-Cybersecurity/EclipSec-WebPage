@@ -24,6 +24,7 @@ import type {
     QuoteEstimate,
     QuoteRequestFormValues,
 } from '../../types/quote';
+import InfoPopover from './InfoPopover';
 
 const quoteRequestSchema = z.object({
     name: z.string().trim().min(2, { message: 'Ingresa tu nombre completo.' }),
@@ -210,6 +211,12 @@ const StepQuoteRequest = ({
                     >
                         5. Solicitud de cotización formal
                     </h2>
+                    <InfoPopover
+                        label="Información sobre solicitud formal"
+                        title="Paso 5: Revisión comercial"
+                        description="Tu solicitud envía los servicios seleccionados y características del proyecto al equipo de EclipSec para elaborar una propuesta formal, sin compromiso automático."
+                        align="left"
+                    />
                     {personalizedEvaluation && (
                         <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-primary/15 text-primary border border-primary/30">
                             Evaluación personalizada

@@ -11,6 +11,7 @@ import {
 import { NAV_ROUTES } from '../../config/site';
 import { formatEstimateAmount } from '../../lib/quoteEstimator';
 import type { ProjectDetails, QuoteEstimate } from '../../types/quote';
+import InfoPopover from './InfoPopover';
 
 interface StepEstimateSummaryProps {
     estimate: QuoteEstimate;
@@ -51,12 +52,20 @@ const StepEstimateSummary = ({
     return (
         <section aria-labelledby="step-summary-heading" className="space-y-6">
             <div>
-                <h2
-                    id="step-summary-heading"
-                    className="text-2xl font-bold text-heading tracking-tight"
-                >
-                    4. Resumen de estimación referencial
-                </h2>
+                <div className="flex items-center gap-2">
+                    <h2
+                        id="step-summary-heading"
+                        className="text-2xl font-bold text-heading tracking-tight"
+                    >
+                        4. Resumen de estimación referencial
+                    </h2>
+                    <InfoPopover
+                        label="Información sobre resumen de estimación"
+                        title="Paso 4: Cómo se calcula tu resumen"
+                        description="Muestra el detalle de servicios ajustados según tamaño y complejidad antes de impuestos. Los precios definitivos se validan con el equipo de EclipSec."
+                        align="left"
+                    />
+                </div>
                 <p className="text-sm text-text-muted mt-1.5">
                     Revisa los servicios seleccionados, el tamaño de organización y el nivel de
                     complejidad considerados antes de solicitar tu cotización formal.

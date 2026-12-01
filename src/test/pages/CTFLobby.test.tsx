@@ -194,4 +194,24 @@ describe('CTFLobby page', () => {
 
     await waitFor(() => expect(mocks.getChallenges).not.toHaveBeenCalled());
   });
+
+  it('renders official EclipSec and UCN logos in the header and switches grid/list view', async () => {
+    const user = userEvent.setup();
+    render(<CTFLobby />);
+    await screen.findByText('SQLi Login Bypass');
+
+    expect(screen.getByAltText('Logo EclipSec')).toHaveAttribute('src', '/images/EclipSecLogo.png');
+    expect(screen.getByAltText('Logo Academia de Ciberseguridad UCN')).toHaveAttribute(
+      'src',
+      '/images/ucn-colaboracion.png'
+    );
+
+    const listBtn = screen.getByRole('button', { name: /vista en lista/i });
+    const gridBtn = screen.getByRole('button', { name: /vista en cuadrícula/i });
+    expect(gridBtn).toHaveAttribute('aria-pressed', 'true');
+
+    await user.click(listBtn);
+    expect(listBtn).toHaveAttribute('aria-pressed', 'true');
+    expect(gridBtn).toHaveAttribute('aria-pressed', 'false');
+  });
 });

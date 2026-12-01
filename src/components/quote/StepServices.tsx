@@ -4,9 +4,11 @@ import {
     QUOTE_CATEGORIES,
     QUOTE_SERVICES,
     formatCLP,
+    getCategoryById,
     getServicesByCategory,
 } from '../../config/quoteCatalog';
 import type { QuoteCategoryId } from '../../types/quote';
+import InfoPopover from './InfoPopover';
 
 interface StepServicesProps {
     activeCategoryId: QuoteCategoryId;
@@ -45,12 +47,20 @@ const StepServices = ({
     return (
         <section aria-labelledby="step-services-heading" className="space-y-6">
             <div>
-                <h2
-                    id="step-services-heading"
-                    className="text-2xl font-bold text-heading tracking-tight"
-                >
-                    2. Selecciona los servicios de tu interés
-                </h2>
+                <div className="flex items-center gap-2">
+                    <h2
+                        id="step-services-heading"
+                        className="text-2xl font-bold text-heading tracking-tight"
+                    >
+                        2. Selecciona los servicios de tu interés
+                    </h2>
+                    <InfoPopover
+                        label="Información sobre selección de servicios"
+                        title="Valores base referenciales"
+                        description="Los precios visibles aquí toman como referencia una organización de 51–100 usuarios. En el Paso 3 se ajustan según el tamaño de tu equipo y complejidad."
+                        align="left"
+                    />
+                </div>
                 <p className="text-sm text-text-muted mt-1.5">
                     Marca uno o más servicios. Los montos corresponden a valores base referenciales
                     en pesos chilenos (CLP).
@@ -119,48 +129,62 @@ const StepServices = ({
                         service.pricingType === 'from'
                             ? `Desde ${formatCLP(service.basePrice)}`
                             : formatCLP(service.basePrice);
+                    const categoryName =
+                        getCategoryById(service.categoryId)?.name ?? service.categoryId;
 
                     return (
-                        <button
+                        <div
                             key={service.id}
-                            type="button"
-                            role="checkbox"
-                            aria-checked={isSelected}
-                            onClick={() => {
-                                setValidationError(null);
-                                onToggleService(service.id);
-                            }}
-                            className={`text-left p-4 rounded-xl border transition-all flex items-start gap-3.5 ${
+                            className={`relative rounded-xl border transition-all ${
                                 isSelected
                                     ? 'bg-primary/10 border-primary shadow-sm'
                                     : 'bg-surface/80 border-border hover:border-primary/40 hover:bg-surface'
                             }`}
                         >
-                            <span
-                                aria-hidden="true"
-                                className={`mt-0.5 w-5 h-5 rounded border flex items-center justify-center shrink-0 transition-colors ${
-                                    isSelected
-                                        ? 'bg-primary border-primary text-background'
-                                        : 'bg-background border-border'
-                                }`}
-                            >
-                                {isSelected && <Check className="w-3.5 h-3.5 stroke-[2.5]" />}
-                            </span>
-
-                            <div className="flex-1 min-w-0">
-                                <div className="flex flex-wrap items-baseline justify-between gap-2">
-                                    <span className="font-semibold text-heading text-sm">
-                                        {service.name}
-                                    </span>
-                                    <span className="font-mono text-sm font-bold text-primary shrink-0">
-                                        {priceLabel}
-                                    </span>
-                                </div>
-                                <p className="text-xs text-text-muted mt-1 leading-relaxed">
-                                    {service.description}
-                                </p>
+                            <div className="absolute top-3.5 right-3.5 z-20">
+                                <InfoPopover
+                                    label={`Información sobre ${service.name}`}
+                                    title={service.name}
+                                    description={`${service.description} Línea: ${categoryName}. Referencia base (51–100 usuarios): ${priceLabel} + IVA.`}
+                                />
                             </div>
-                        </button>
+
+                            <button
+                                type="button"
+                                role="checkbox"
+                                aria-checked={isSelected}
+                                onClick={() => {
+                                    setValidationError(null);
+                                    onToggleService(service.id);
+                                }}
+                                className="w-full h-full text-left p-4 pr-12 flex items-start gap-3.5 rounded-xl"
+                            >
+                                <span
+                                    aria-hidden="true"
+                                    className={`mt-0.5 w-5 h-5 rounded border flex items-center justify-center shrink-0 transition-colors ${
+                                        isSelected
+                                            ? 'bg-primary border-primary text-background'
+                                            : 'bg-background border-border'
+                                    }`}
+                                >
+                                    {isSelected && <Check className="w-3.5 h-3.5 stroke-[2.5]" />}
+                                </span>
+
+                                <div className="flex-1 min-w-0">
+                                    <div className="flex flex-wrap items-baseline justify-between gap-2">
+                                        <span className="font-semibold text-heading text-sm">
+                                            {service.name}
+                                        </span>
+                                        <span className="font-mono text-sm font-bold text-primary shrink-0">
+                                            {priceLabel}
+                                        </span>
+                                    </div>
+                                    <p className="text-xs text-text-muted mt-1 leading-relaxed">
+                                        {service.description}
+                                    </p>
+                                </div>
+                            </button>
+                        </div>
                     );
                 })}
             </div>
