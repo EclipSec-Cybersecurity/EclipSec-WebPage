@@ -5,6 +5,7 @@ import { BookOpen, Calculator } from 'lucide-react';
 import QuoteLiveSummary from '../components/quote/QuoteLiveSummary';
 import QuoteStepper from '../components/quote/QuoteStepper';
 import QuoteUserGuideModal from '../components/quote/QuoteUserGuideModal';
+import GlossaryLegend from '../components/ui/GlossaryLegend';
 import StepCategory from '../components/quote/StepCategory';
 import StepEstimateSummary from '../components/quote/StepEstimateSummary';
 import StepProjectDetails from '../components/quote/StepProjectDetails';
@@ -123,14 +124,23 @@ const Quote = () => {
                         </p>
                     </div>
 
-                    <div className="shrink-0">
+                    <div className="shrink-0 w-full md:w-auto">
                         <button
                             type="button"
                             onClick={() => setGuideOpen(true)}
-                            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold border border-border bg-surface text-heading hover:border-primary/60 hover:text-primary transition-colors"
+                            className="w-full md:w-auto group flex items-center gap-3.5 px-5 py-3.5 rounded-xl border border-primary/45 bg-gradient-to-br from-primary/15 via-surface to-surface text-left hover:border-primary hover:shadow-[0_0_24px_rgba(211,47,47,0.2)] transition-all"
                         >
-                            <BookOpen className="w-4 h-4 text-primary" />
-                            <span>Guía de usuario</span>
+                            <span className="w-10 h-10 rounded-lg bg-primary text-background flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                                <BookOpen className="w-5 h-5" />
+                            </span>
+                            <span className="flex flex-col">
+                                <span className="text-sm font-bold text-heading group-hover:text-primary transition-colors">
+                                    Guía de usuario
+                                </span>
+                                <span className="text-xs text-text-muted">
+                                    ¿Cómo funciona la estimación? Ver pasos
+                                </span>
+                            </span>
                         </button>
                     </div>
                 </motion.div>
@@ -227,6 +237,10 @@ const Quote = () => {
                             onRequestEvaluation={handleRequestEvaluation}
                         />
                     </div>
+                </div>
+
+                <div className="mt-10">
+                    <GlossaryLegend />
                 </div>
             </div>
 

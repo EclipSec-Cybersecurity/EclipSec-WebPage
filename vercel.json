@@ -1,7 +1,7 @@
 {
     "rewrites": [
         {
-            "source": "/(.*)",
+            "source": "/((?!downloads/|images/|bimi/|assets/|shield-icon\\.svg).*)",
             "destination": "/index.html"
         }
     ]

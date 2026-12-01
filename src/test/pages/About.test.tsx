@@ -8,18 +8,18 @@ describe('About Page', () => {
         expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument();
     });
 
-    it('renders all three team feature cards', () => {
+    it('renders all three core identity cards', () => {
         render(<About />);
-        // Three h3 headings — one per feature card
         const headings = screen.getAllByRole('heading', { level: 3 });
         expect(headings.length).toBe(3);
     });
 
-    it('renders descriptions for each feature', () => {
+    it('renders verifiable experience, projects, and UCN/Coquimbo context without leaking private phone', () => {
         render(<About />);
-        // Each card has a paragraph with descriptive text
-        const paragraphs = document.querySelectorAll('p');
-        // Page subtitle (1) + 3 card descriptions = at least 4 paragraphs
-        expect(paragraphs.length).toBeGreaterThanOrEqual(4);
+        expect(screen.getByText(/Daniel Trigo — Fundador de EclipSec/i)).toBeInTheDocument();
+        expect(screen.getAllByText(/Ilustre Municipalidad de Coquimbo/i).length).toBeGreaterThanOrEqual(1);
+        expect(screen.getAllByText(/ElquiHack CTF/i).length).toBeGreaterThanOrEqual(1);
+        expect(screen.getByText(/Sistema de Monitoreo de Tokens USB/i)).toBeInTheDocument();
+        expect(screen.queryByText(/3038 5231/)).not.toBeInTheDocument();
     });
 });

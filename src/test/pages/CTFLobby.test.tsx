@@ -205,6 +205,15 @@ describe('CTFLobby page', () => {
       'src',
       '/images/ucn-colaboracion.png'
     );
+    expect(screen.getByRole('link', { name: /volver a eclipsec\.cl/i })).toHaveAttribute('href', '/');
+    expect(screen.getByRole('link', { name: /windows \(\.bat\)/i })).toHaveAttribute(
+      'href',
+      '/downloads/install-eclipsec-cli.bat'
+    );
+    expect(screen.getByRole('link', { name: /linux \(\.sh\)/i })).toHaveAttribute(
+      'href',
+      '/downloads/install-eclipsec-cli.sh'
+    );
 
     const listBtn = screen.getByRole('button', { name: /vista en lista/i });
     const gridBtn = screen.getByRole('button', { name: /vista en cuadrícula/i });

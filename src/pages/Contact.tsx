@@ -121,7 +121,7 @@ const Contact = () => {
                                             {...register('name')}
                                             type="text"
                                             className="w-full px-4 py-3 bg-background/50 border border-border rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all placeholder:text-text-muted/30"
-                                            placeholder="John Doe"
+                                            placeholder="Matías Valdés"
                                         />
                                         {errors.name && (
                                             <p className="text-accent text-xs mt-1">{errors.name.message}</p>
@@ -135,7 +135,7 @@ const Contact = () => {
                                             {...register('company')}
                                             type="text"
                                             className="w-full px-4 py-3 bg-background/50 border border-border rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all placeholder:text-text-muted/30"
-                                            placeholder="Empresa SPA"
+                                            placeholder="Organización SpA"
                                         />
                                     </div>
                                 </div>
@@ -148,7 +148,7 @@ const Contact = () => {
                                         {...register('email')}
                                         type="email"
                                         className="w-full px-4 py-3 bg-background/50 border border-border rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all placeholder:text-text-muted/30"
-                                        placeholder="john@empresa.com"
+                                        placeholder="mvaldes@organizacion.cl"
                                     />
                                     {errors.email && (
                                         <p className="text-accent text-xs mt-1">{errors.email.message}</p>

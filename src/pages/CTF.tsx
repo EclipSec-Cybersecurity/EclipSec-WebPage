@@ -1,9 +1,20 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Link, useNavigate } from 'react-router-dom';
-import { Shield, ArrowLeft, Terminal, User, Lock, AlertCircle, Loader2, UserPlus, LayoutGrid } from 'lucide-react';
+import {
+    ArrowLeft,
+    Terminal,
+    User,
+    Lock,
+    AlertCircle,
+    Loader2,
+    UserPlus,
+    LayoutGrid,
+    ShieldCheck,
+    KeyRound,
+} from 'lucide-react';
 import { NAV_ROUTES } from '../config/site';
-import { loginAcademyUser, registerAcademyUser } from '../lib/ctfAcademy';
+import { loginAcademyUser, registerAcademyUser, verifyAcademyMfa } from '../lib/ctfAcademy';
 import { isLoggedIn } from '../services/auth';
 
 type FormMode = 'login' | 'register';
@@ -13,6 +24,8 @@ const CTF = () => {
     const [username, setUsername] = useState('');
     const [password, setPassword] = useState('');
     const [confirmPassword, setConfirmPassword] = useState('');
+    const [mfaToken, setMfaToken] = useState<string | null>(null);
+    const [mfaCode, setMfaCode] = useState('');
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
     const [successMsg, setSuccessMsg] = useState('');
@@ -40,7 +53,7 @@ const CTF = () => {
         body.style.backgroundColor = '#050505';
         body.style.color = '#00ff41';
         html.style.backgroundColor = '#050505';
-        body.style.overflow = 'hidden';
+        body.style.overflow = 'auto';
         if (root) root.style.backgroundColor = '#050505';
 
         return () => {
@@ -56,6 +69,8 @@ const CTF = () => {
         setUsername('');
         setPassword('');
         setConfirmPassword('');
+        setMfaToken(null);
+        setMfaCode('');
         setError('');
         setSuccessMsg('');
     };
@@ -69,6 +84,28 @@ const CTF = () => {
         e.preventDefault();
         setError('');
         setSuccessMsg('');
+
+        if (mfaToken) {
+            if (!mfaCode.trim()) {
+                setError('Ingresa el código TOTP de 6 dígitos o un código de respaldo.');
+                return;
+            }
+            setLoading(true);
+            try {
+                const res = await verifyAcademyMfa(mfaToken, mfaCode.trim());
+                if (!res.ok) {
+                    setError(res.message);
+                    return;
+                }
+                setSuccessMsg(res.message);
+                setTimeout(() => navigate(NAV_ROUTES.ctfLobby), 450);
+            } catch (err: unknown) {
+                setError(err instanceof Error ? err.message : 'Error verificando MFA');
+            } finally {
+                setLoading(false);
+            }
+            return;
+        }
 
         if (!username.trim() || !password.trim()) {
             setError('Usuario y contraseña son requeridos.');
@@ -101,8 +138,14 @@ const CTF = () => {
                 return;
             }
 
+            if (result.mfaRequired && result.mfaToken) {
+                setMfaToken(result.mfaToken);
+                setSuccessMsg('Credenciales válidas. Completa el segundo factor (MFA).');
+                return;
+            }
+
             setSuccessMsg(result.message);
-            setTimeout(() => navigate(NAV_ROUTES.ctfLobby), 600);
+            setTimeout(() => navigate(NAV_ROUTES.ctfLobby), 500);
         } catch (err: unknown) {
             const msg = err instanceof Error ? err.message : 'Error desconocido';
             setError(msg);
@@ -112,7 +155,7 @@ const CTF = () => {
     };
 
     return (
-        <div className="h-screen bg-[#050505] text-[#00ff41] font-mono overflow-hidden relative flex flex-col items-center justify-center">
+        <div className="min-h-screen bg-[#050505] text-[#00ff41] font-mono relative flex flex-col items-center justify-center py-20 px-4">
             {/* Cyber Grid Background */}
             <div
                 className="fixed inset-0 z-0 opacity-[0.06] pointer-events-none"
@@ -133,17 +176,17 @@ const CTF = () => {
             {/* Back link */}
             <Link
                 to={NAV_ROUTES.home}
-                className="absolute top-5 left-5 z-20 flex items-center gap-2 text-[#00ff41]/50 hover:text-[#00ff41] transition-colors text-xs border border-[#00ff41]/20 px-3 py-1.5 rounded"
+                className="fixed top-5 left-5 z-20 flex items-center gap-2 text-[#00ff41]/80 hover:text-[#00ff41] transition-colors text-xs border border-[#00ff41]/30 bg-black/80 px-3.5 py-2 rounded-xl"
             >
-                <ArrowLeft className="w-3 h-3" /> BACK_TO_ECLIPSEC
+                <ArrowLeft className="w-3.5 h-3.5" /> Volver a eclipsec.cl
             </Link>
 
             {/* Public challenge catalog (no login required) */}
             <Link
                 to={NAV_ROUTES.ctfChallenges}
-                className="absolute top-5 right-5 z-20 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition-all bg-[#00ff41]/10 border border-[#00ff41] text-[#00ff41] hover:bg-[#00ff41]/20"
+                className="fixed top-5 right-5 z-20 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition-all bg-[#00ff41]/10 border border-[#00ff41] text-[#00ff41] hover:bg-[#00ff41]/20"
             >
-                <LayoutGrid className="w-3.5 h-3.5" /> Ver catálogo de challenges
+                <LayoutGrid className="w-3.5 h-3.5" /> Catálogo de challenges
             </Link>
 
             {/* Main card */}
@@ -151,49 +194,66 @@ const CTF = () => {
                 initial={{ opacity: 0, y: 24 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.4 }}
-                className="relative z-10 w-full max-w-md mx-4"
+                className="relative z-10 w-full max-w-md"
             >
                 {/* Header */}
-                <div className="text-center mb-8">
-                    <div className="inline-flex items-center justify-center w-14 h-14 border-2 border-[#00ff41] rounded-xl shadow-[0_0_20px_rgba(0,255,65,0.3)] mb-4">
-                        <Shield className="w-7 h-7 text-[#00ff41]" />
+                <div className="text-center mb-7">
+                    <div className="inline-flex items-center gap-3 px-4 py-2 rounded-2xl bg-[#0a0a0a] border border-[#00ff41]/30 shadow-[0_0_20px_rgba(0,255,65,0.18)] mb-4">
+                        <img
+                            src="/images/EclipSecLogo.png"
+                            alt="Logo EclipSec"
+                            className="w-9 h-9 object-contain"
+                        />
+                        <span className="text-gray-500 font-bold">×</span>
+                        <img
+                            src="/images/ucn-colaboracion.png"
+                            alt="Logo Academia de Ciberseguridad UCN"
+                            className="h-9 w-auto object-contain"
+                        />
                     </div>
                     <h1 className="text-2xl font-bold tracking-tighter text-white">
                         UCN <span className="text-[#00ff41]">CTF</span> ACADEMY
                     </h1>
-                    <p className="text-[#00ff41]/50 text-[11px] mt-1 tracking-widest uppercase">
-                        Secure Authentication Portal // EclipSec Infra
+                    <p className="text-[#00ff41]/60 text-[11px] mt-1 tracking-widest uppercase">
+                        Portal Seguro // Sesión JWT 4h + MFA
                     </p>
                 </div>
 
                 {/* Card */}
-                <div className="border border-[#00ff41]/30 bg-black/70 rounded-xl overflow-hidden shadow-[0_0_40px_rgba(0,255,65,0.07)]">
+                <div className="border border-[#00ff41]/30 bg-black/80 rounded-xl overflow-hidden shadow-[0_0_40px_rgba(0,255,65,0.08)]">
                     {/* Tab bar */}
-                    <div className="flex border-b border-[#00ff41]/20">
-                        {(['login', 'register'] as FormMode[]).map((tab) => (
-                            <button
-                                key={tab}
-                                onClick={() => switchMode(tab)}
-                                className={`flex-1 py-3 text-xs font-bold tracking-widest uppercase transition-colors flex items-center justify-center gap-2 ${
-                                    mode === tab
-                                        ? 'bg-[#00ff41]/10 text-[#00ff41] border-b-2 border-[#00ff41]'
-                                        : 'text-[#00ff41]/40 hover:text-[#00ff41]/70'
-                                }`}
-                            >
-                                {tab === 'login' ? (
-                                    <><Terminal className="w-3 h-3" /> Login</>
-                                ) : (
-                                    <><UserPlus className="w-3 h-3" /> Register</>
-                                )}
-                            </button>
-                        ))}
-                    </div>
+                    {!mfaToken && (
+                        <div className="flex border-b border-[#00ff41]/20">
+                            {(['login', 'register'] as FormMode[]).map((tab) => (
+                                <button
+                                    key={tab}
+                                    type="button"
+                                    onClick={() => switchMode(tab)}
+                                    className={`flex-1 py-3 text-xs font-bold tracking-widest uppercase transition-colors flex items-center justify-center gap-2 ${
+                                        mode === tab
+                                            ? 'bg-[#00ff41]/10 text-[#00ff41] border-b-2 border-[#00ff41]'
+                                            : 'text-[#00ff41]/40 hover:text-[#00ff41]/70'
+                                    }`}
+                                >
+                                    {tab === 'login' ? (
+                                        <>
+                                            <Terminal className="w-3 h-3" /> Iniciar Sesión
+                                        </>
+                                    ) : (
+                                        <>
+                                            <UserPlus className="w-3 h-3" /> Registrarse
+                                        </>
+                                    )}
+                                </button>
+                            ))}
+                        </div>
+                    )}
 
                     {/* Form */}
                     <div className="p-6">
                         <AnimatePresence mode="wait">
                             <motion.form
-                                key={mode}
+                                key={mfaToken ? 'mfa' : mode}
                                 initial={{ opacity: 0, x: mode === 'login' ? -10 : 10 }}
                                 animate={{ opacity: 1, x: 0 }}
                                 exit={{ opacity: 0 }}
@@ -201,74 +261,138 @@ const CTF = () => {
                                 onSubmit={handleSubmit}
                                 className="space-y-4"
                             >
-                                {/* Username */}
-                                <div className="space-y-1.5">
-                                    <label className="text-[10px] text-[#00ff41]/60 uppercase tracking-widest">
-                                        Username
-                                    </label>
-                                    <div className="relative">
-                                        <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#00ff41]/40" />
-                                        <input
-                                            id="ctf-username"
-                                            type="text"
-                                            autoComplete="username"
-                                            value={username}
-                                            onChange={(e) => setUsername(e.target.value)}
-                                            disabled={loading}
-                                            placeholder="operator_handle"
-                                            className="w-full bg-black/60 border border-[#00ff41]/20 rounded-lg pl-10 pr-4 py-2.5 text-sm text-white placeholder:text-[#00ff41]/20 focus:outline-none focus:border-[#00ff41]/60 focus:shadow-[0_0_10px_rgba(0,255,65,0.1)] transition-all disabled:opacity-50"
-                                        />
-                                    </div>
-                                </div>
-
-                                {/* Password */}
-                                <div className="space-y-1.5">
-                                    <label className="text-[10px] text-[#00ff41]/60 uppercase tracking-widest">
-                                        Password
-                                    </label>
-                                    <div className="relative">
-                                        <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#00ff41]/40" />
-                                        <input
-                                            id="ctf-password"
-                                            type="password"
-                                            autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-                                            value={password}
-                                            onChange={(e) => setPassword(e.target.value)}
-                                            disabled={loading}
-                                            placeholder="••••••••"
-                                            className="w-full bg-black/60 border border-[#00ff41]/20 rounded-lg pl-10 pr-4 py-2.5 text-sm text-white placeholder:text-[#00ff41]/20 focus:outline-none focus:border-[#00ff41]/60 focus:shadow-[0_0_10px_rgba(0,255,65,0.1)] transition-all disabled:opacity-50"
-                                        />
-                                    </div>
-                                </div>
-
-                                {/* Confirm Password (register only) */}
-                                <AnimatePresence>
-                                    {mode === 'register' && (
-                                        <motion.div
-                                            initial={{ opacity: 0, height: 0 }}
-                                            animate={{ opacity: 1, height: 'auto' }}
-                                            exit={{ opacity: 0, height: 0 }}
-                                            className="space-y-1.5 overflow-hidden"
+                                {mfaToken ? (
+                                    <div className="space-y-3">
+                                        <div className="flex items-center gap-2 text-white text-sm font-bold">
+                                            <ShieldCheck className="w-5 h-5 text-[#00ff41]" />
+                                            <span>Verificación Multifactor (MFA)</span>
+                                        </div>
+                                        <p className="text-xs text-gray-400 leading-relaxed">
+                                            Ingresa el código de 6 dígitos de tu app autenticadora
+                                            o uno de tus códigos de respaldo.
+                                        </p>
+                                        <div className="space-y-1.5">
+                                            <label
+                                                htmlFor="ctf-mfa-code"
+                                                className="text-[10px] text-[#00ff41]/60 uppercase tracking-widest"
+                                            >
+                                                Código MFA
+                                            </label>
+                                            <div className="relative">
+                                                <KeyRound className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#00ff41]/40" />
+                                                <input
+                                                    id="ctf-mfa-code"
+                                                    type="text"
+                                                    inputMode="numeric"
+                                                    autoComplete="one-time-code"
+                                                    value={mfaCode}
+                                                    onChange={(e) => setMfaCode(e.target.value)}
+                                                    disabled={loading}
+                                                    placeholder="123456"
+                                                    className="w-full bg-black/60 border border-[#00ff41]/30 rounded-lg pl-10 pr-4 py-2.5 text-sm text-white tracking-widest placeholder:text-[#00ff41]/20 focus:outline-none focus:border-[#00ff41]"
+                                                />
+                                            </div>
+                                        </div>
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setMfaToken(null);
+                                                setMfaCode('');
+                                                setError('');
+                                                setSuccessMsg('');
+                                            }}
+                                            className="text-xs text-gray-400 hover:text-white underline"
                                         >
-                                            <label className="text-[10px] text-[#00ff41]/60 uppercase tracking-widest">
-                                                Confirm Password
+                                            ← Volver al inicio de sesión
+                                        </button>
+                                    </div>
+                                ) : (
+                                    <>
+                                        {/* Username */}
+                                        <div className="space-y-1.5">
+                                            <label
+                                                htmlFor="ctf-username"
+                                                className="text-[10px] text-[#00ff41]/60 uppercase tracking-widest"
+                                            >
+                                                Usuario
+                                            </label>
+                                            <div className="relative">
+                                                <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#00ff41]/40" />
+                                                <input
+                                                    id="ctf-username"
+                                                    type="text"
+                                                    autoComplete="username"
+                                                    value={username}
+                                                    onChange={(e) => setUsername(e.target.value)}
+                                                    disabled={loading}
+                                                    placeholder="operator_handle"
+                                                    className="w-full bg-black/60 border border-[#00ff41]/20 rounded-lg pl-10 pr-4 py-2.5 text-sm text-white placeholder:text-[#00ff41]/20 focus:outline-none focus:border-[#00ff41]/60 transition-all disabled:opacity-50"
+                                                />
+                                            </div>
+                                        </div>
+
+                                        {/* Password */}
+                                        <div className="space-y-1.5">
+                                            <label
+                                                htmlFor="ctf-password"
+                                                className="text-[10px] text-[#00ff41]/60 uppercase tracking-widest"
+                                            >
+                                                Contraseña
                                             </label>
                                             <div className="relative">
                                                 <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#00ff41]/40" />
                                                 <input
-                                                    id="ctf-confirm-password"
+                                                    id="ctf-password"
                                                     type="password"
-                                                    autoComplete="new-password"
-                                                    value={confirmPassword}
-                                                    onChange={(e) => setConfirmPassword(e.target.value)}
+                                                    autoComplete={
+                                                        mode === 'login'
+                                                            ? 'current-password'
+                                                            : 'new-password'
+                                                    }
+                                                    value={password}
+                                                    onChange={(e) => setPassword(e.target.value)}
                                                     disabled={loading}
                                                     placeholder="••••••••"
-                                                    className="w-full bg-black/60 border border-[#00ff41]/20 rounded-lg pl-10 pr-4 py-2.5 text-sm text-white placeholder:text-[#00ff41]/20 focus:outline-none focus:border-[#00ff41]/60 focus:shadow-[0_0_10px_rgba(0,255,65,0.1)] transition-all disabled:opacity-50"
+                                                    className="w-full bg-black/60 border border-[#00ff41]/20 rounded-lg pl-10 pr-4 py-2.5 text-sm text-white placeholder:text-[#00ff41]/20 focus:outline-none focus:border-[#00ff41]/60 transition-all disabled:opacity-50"
                                                 />
                                             </div>
-                                        </motion.div>
-                                    )}
-                                </AnimatePresence>
+                                        </div>
+
+                                        {/* Confirm Password (register only) */}
+                                        <AnimatePresence>
+                                            {mode === 'register' && (
+                                                <motion.div
+                                                    initial={{ opacity: 0, height: 0 }}
+                                                    animate={{ opacity: 1, height: 'auto' }}
+                                                    exit={{ opacity: 0, height: 0 }}
+                                                    className="space-y-1.5 overflow-hidden"
+                                                >
+                                                    <label
+                                                        htmlFor="ctf-confirm-password"
+                                                        className="text-[10px] text-[#00ff41]/60 uppercase tracking-widest"
+                                                    >
+                                                        Confirmar Contraseña
+                                                    </label>
+                                                    <div className="relative">
+                                                        <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#00ff41]/40" />
+                                                        <input
+                                                            id="ctf-confirm-password"
+                                                            type="password"
+                                                            autoComplete="new-password"
+                                                            value={confirmPassword}
+                                                            onChange={(e) =>
+                                                                setConfirmPassword(e.target.value)
+                                                            }
+                                                            disabled={loading}
+                                                            placeholder="••••••••"
+                                                            className="w-full bg-black/60 border border-[#00ff41]/20 rounded-lg pl-10 pr-4 py-2.5 text-sm text-white placeholder:text-[#00ff41]/20 focus:outline-none focus:border-[#00ff41]/60 transition-all disabled:opacity-50"
+                                                        />
+                                                    </div>
+                                                </motion.div>
+                                            )}
+                                        </AnimatePresence>
+                                    </>
+                                )}
 
                                 {/* Error message */}
                                 <AnimatePresence>
@@ -277,10 +401,13 @@ const CTF = () => {
                                             initial={{ opacity: 0, y: -4 }}
                                             animate={{ opacity: 1, y: 0 }}
                                             exit={{ opacity: 0 }}
+                                            role="alert"
                                             className="flex items-start gap-2 bg-red-500/10 border border-red-500/30 rounded-lg p-3"
                                         >
                                             <AlertCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
-                                            <span className="text-red-400 text-xs leading-relaxed">{error}</span>
+                                            <span className="text-red-400 text-xs leading-relaxed">
+                                                {error}
+                                            </span>
                                         </motion.div>
                                     )}
                                 </AnimatePresence>
@@ -294,7 +421,9 @@ const CTF = () => {
                                             exit={{ opacity: 0 }}
                                             className="flex items-start gap-2 bg-[#00ff41]/10 border border-[#00ff41]/30 rounded-lg p-3"
                                         >
-                                            <span className="text-[#00ff41] text-xs leading-relaxed">{successMsg}</span>
+                                            <span className="text-[#00ff41] text-xs leading-relaxed">
+                                                {successMsg}
+                                            </span>
                                         </motion.div>
                                     )}
                                 </AnimatePresence>
@@ -307,11 +436,15 @@ const CTF = () => {
                                     className="w-full bg-[#00ff41]/10 border border-[#00ff41]/40 hover:bg-[#00ff41]/20 hover:border-[#00ff41]/70 hover:shadow-[0_0_20px_rgba(0,255,65,0.15)] text-[#00ff41] font-bold py-3 rounded-lg text-sm tracking-widest uppercase transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
                                 >
                                     {loading ? (
-                                        <><Loader2 className="w-4 h-4 animate-spin" /> Processing...</>
+                                        <>
+                                            <Loader2 className="w-4 h-4 animate-spin" /> Procesando...
+                                        </>
+                                    ) : mfaToken ? (
+                                        '[ VERIFICAR MFA ]'
                                     ) : mode === 'login' ? (
-                                        '[ AUTHENTICATE ]'
+                                        '[ AUTENTICAR ]'
                                     ) : (
-                                        '[ REGISTER ]'
+                                        '[ REGISTRARSE ]'
                                     )}
                                 </button>
                             </motion.form>
@@ -320,8 +453,8 @@ const CTF = () => {
                 </div>
 
                 {/* Footer */}
-                <p className="text-center text-[#00ff41]/25 text-[10px] mt-4 tracking-widest uppercase">
-                    © {new Date().getFullYear()} EclipSec // UCN Hacking Academy
+                <p className="text-center text-[#00ff41]/30 text-[10px] mt-4 tracking-widest uppercase">
+                    © {new Date().getFullYear()} EclipSec // Academia de Ciberseguridad UCN
                 </p>
             </motion.div>
         </div>

@@ -1,6 +1,6 @@
 import { Link, useParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { ArrowLeft, Clock, Flag, Server, Shield, Trophy } from 'lucide-react';
+import { ArrowLeft, Shield } from 'lucide-react';
 import { NAV_ROUTES } from '../config/site';
 import { useChallengeDetail } from '../hooks/useCtfCatalog';
 import { CtfPageShell } from '../components/ctf/CtfPageShell';
@@ -10,12 +10,6 @@ import { CtfErrorState, CtfLoadingState } from '../components/ctf/CtfStateViews'
 
 const GHOST_BUTTON =
   'inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition-all bg-[#00ff41]/10 border border-[#00ff41] text-[#00ff41] hover:bg-[#00ff41]/20';
-
-const NOT_AVAILABLE_YET = [
-  { icon: Server, label: 'Iniciar instancia remota' },
-  { icon: Flag, label: 'Envío de flags' },
-  { icon: Trophy, label: 'Scoreboard del challenge' },
-];
 
 const MetaRow = ({ label, value }: { label: string; value: string }) => (
   <div className="flex flex-wrap items-baseline gap-2 text-xs">
@@ -102,33 +96,6 @@ const CTFChallengeDetail = () => {
           </div>
 
           <CtfCliCallout challengeId={challenge.id} />
-
-          <div className="bg-[#0a0a0a]/95 border border-[#00ff41]/20 p-4 flex flex-col rounded-2xl backdrop-blur-md shadow-[0_0_20px_rgba(0,0,0,0.8)]">
-            <div className="flex items-center gap-2 mb-3">
-              <Clock className="w-4 h-4 text-gray-400" />
-              <h2 className="text-sm font-black tracking-widest uppercase text-white">
-                Próximamente
-              </h2>
-            </div>
-            <p className="text-xs text-gray-400 mb-3">
-              Estas funciones aún no existen en la plataforma. Se listan sólo como referencia de lo
-              que viene.
-            </p>
-            <ul className="flex flex-col gap-2">
-              {NOT_AVAILABLE_YET.map(({ icon: Icon, label }) => (
-                <li
-                  key={label}
-                  className="flex items-center gap-2 text-xs text-gray-500 border border-dashed border-[#00ff41]/15 rounded-xl px-3 py-2"
-                >
-                  <Icon className="w-4 h-4" />
-                  <span>{label}</span>
-                  <span className="ml-auto uppercase tracking-widest text-[10px] text-gray-600">
-                    No disponible
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </div>
         </div>
       )}
     </CtfPageShell>

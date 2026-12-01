@@ -16,47 +16,51 @@ describe('Services Page', () => {
         ).toHaveAttribute('href', NAV_ROUTES.quote);
     });
 
-    it('renders all 5 business lines and all 40 synchronized catalog services', () => {
+    it('renders all 5 business lines collapsed by default to avoid content overload', () => {
         render(<Services />);
 
         for (const category of QUOTE_CATEGORIES) {
             expect(
-                screen.getByRole('heading', { level: 2, name: category.name })
+                screen.getByRole('heading', { level: 2, name: new RegExp(category.name) })
             ).toBeInTheDocument();
         }
 
-        const serviceHeadings = screen.getAllByRole('heading', { level: 3 });
-        expect(serviceHeadings).toHaveLength(QUOTE_SERVICES.length);
-
-        // Spot check prices synchronized from quoteCatalog
-        expect(screen.getByText('Gap Analysis')).toBeInTheDocument();
-        expect(screen.getByText(formatCLP(649900))).toBeInTheDocument();
-        expect(screen.getByText('Plan de recuperación ante desastres (DRP)')).toBeInTheDocument();
-        expect(screen.getByText('Sistema de inventario')).toBeInTheDocument();
-        expect(screen.getByText(`Desde ${formatCLP(1190000)}`)).toBeInTheDocument();
+        // Services inside collapsed dropdowns are hidden initially
+        expect(screen.queryAllByRole('heading', { level: 3 })).toHaveLength(0);
     });
 
-    it('filters visible services by business line tab and links directly to /cotizar', async () => {
+    it('expands a category dropdown to show synchronized catalog prices and expands all on click', async () => {
         const user = userEvent.setup();
         render(<Services />);
 
-        const trainingTab = screen.getByRole('tab', { name: /Capacitación/i });
-        await user.click(trainingTab);
+        // Expand GRC dropdown
+        const grcToggle = screen.getByRole('button', {
+            name: /Seguridad de la información y GRC/i,
+        });
+        expect(grcToggle).toHaveAttribute('aria-expanded', 'false');
+        await user.click(grcToggle);
+        expect(grcToggle).toHaveAttribute('aria-expanded', 'true');
 
-        expect(
-            screen.getByRole('heading', { level: 2, name: 'Capacitación y concientización' })
-        ).toBeInTheDocument();
-        expect(
-            screen.queryByRole('heading', { level: 2, name: 'Ciberseguridad ofensiva' })
-        ).not.toBeInTheDocument();
+        expect(screen.getByText(/Gap Analysis/i)).toBeInTheDocument();
+        expect(screen.getByText(formatCLP(649900))).toBeInTheDocument();
 
-        const serviceHeadings = screen.getAllByRole('heading', { level: 3 });
-        expect(serviceHeadings).toHaveLength(6);
+        // Expand all categories -> renders all 40 services
+        await user.click(screen.getByRole('button', { name: /Desplegar todas/i }));
+        expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(QUOTE_SERVICES.length);
+        expect(screen.getByText(`Desde ${formatCLP(1190000)}`)).toBeInTheDocument();
+    });
 
-        const quoteLinks = screen.getAllByRole('link', { name: /^Cotizar$/i });
-        expect(quoteLinks[0]).toHaveAttribute(
-            'href',
-            expect.stringContaining(`${NAV_ROUTES.quote}?categoria=training&servicio=`)
-        );
+    it('renders expandable glossary definitions for technical acronyms (*)', async () => {
+        const user = userEvent.setup();
+        render(<Services />);
+
+        const glossaryBtn = screen.getByRole('button', {
+            name: /\* Definiciones de siglas y conceptos técnicos/i,
+        });
+        expect(glossaryBtn).toHaveAttribute('aria-expanded', 'false');
+        await user.click(glossaryBtn);
+        expect(glossaryBtn).toHaveAttribute('aria-expanded', 'true');
+        expect(screen.getByText('Pentesting*')).toBeInTheDocument();
+        expect(screen.getByText('RTO / RPO*')).toBeInTheDocument();
     });
 });

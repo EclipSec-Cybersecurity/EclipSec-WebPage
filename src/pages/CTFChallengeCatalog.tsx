@@ -78,8 +78,8 @@ const CTFChallengeCatalog = () => {
       )}
 
       <p className="mt-8 text-xs text-gray-500 leading-relaxed">
-        Esta versión del catálogo es sólo informativa: el envío de flags y las instancias remotas
-        todavía no están disponibles. Los challenges se resuelven localmente con la EclipSec CLI.
+        Descarga e instala la EclipSec CLI para ejecutar cada challenge localmente con Docker y
+        validar la flag directamente desde la interfaz del ejercicio hacia tu cuenta CTF Academy.
       </p>
     </CtfPageShell>
   );

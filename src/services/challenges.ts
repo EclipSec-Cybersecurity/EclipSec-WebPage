@@ -10,6 +10,9 @@ export interface BackendChallenge {
   points: number;
   target_url?: string;
   hints?: string;
+  version?: string;
+  repository?: string;
+  path?: string;
   solves_count: number;
   is_solved: boolean; // Indicates whether current user has solved it (when authenticated)
 }

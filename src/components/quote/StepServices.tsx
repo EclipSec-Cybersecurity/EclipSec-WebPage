@@ -7,6 +7,7 @@ import {
     getCategoryById,
     getServicesByCategory,
 } from '../../config/quoteCatalog';
+import { hasGlossaryTerm } from '../../config/glossary';
 import type { QuoteCategoryId } from '../../types/quote';
 import InfoPopover from './InfoPopover';
 
@@ -174,6 +175,15 @@ const StepServices = ({
                                     <div className="flex flex-wrap items-baseline justify-between gap-2">
                                         <span className="font-semibold text-heading text-sm">
                                             {service.name}
+                                            {(hasGlossaryTerm(service.name) ||
+                                                hasGlossaryTerm(service.description)) && (
+                                                <span
+                                                    className="text-primary ml-0.5"
+                                                    title="Concepto técnico definido en el glosario (*)"
+                                                >
+                                                    *
+                                                </span>
+                                            )}
                                         </span>
                                         <span className="font-mono text-sm font-bold text-primary shrink-0">
                                             {priceLabel}

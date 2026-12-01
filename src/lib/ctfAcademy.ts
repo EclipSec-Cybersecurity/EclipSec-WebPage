@@ -1,5 +1,6 @@
 import {
   login,
+  verifyMfaLogin,
   register,
   logout,
   getState,
@@ -8,6 +9,7 @@ import {
   type CtfUser,
   type CtfLeaderboardEntry,
   type CtfAcademyData,
+  type LoginActionResult,
 } from '../services/auth';
 import type { CtfResponse } from '../lib/api';
 
@@ -60,6 +62,8 @@ export interface ApiOperationResult<T = unknown> {
   ok: boolean;
   message: string;
   data?: T;
+  mfaRequired?: boolean;
+  mfaToken?: string;
 }
 
 // ─── Academy actions ──────────────────────────────────────────────────────────
@@ -88,7 +92,15 @@ export const loginAcademyUser = async (credentials: {
   password: string;
 }): Promise<ApiOperationResult<CtfAcademyData>> => {
   try {
-    const result: CtfResponse<CtfAcademyData> = await login(credentials);
+    const result: LoginActionResult = await login(credentials);
+    if (result.mfaRequired && result.mfaToken) {
+      return {
+        ok: true,
+        mfaRequired: true,
+        mfaToken: result.mfaToken,
+        message: result.message || 'Ingresa tu código de verificación MFA.',
+      };
+    }
     return {
       ok: true,
       message: result.message || `Bienvenido, ${credentials.username}. Sesión iniciada.`,
@@ -96,6 +108,23 @@ export const loginAcademyUser = async (credentials: {
     };
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'Error al iniciar sesión';
+    return { ok: false, message };
+  }
+};
+
+export const verifyAcademyMfa = async (
+  mfaToken: string,
+  code: string
+): Promise<ApiOperationResult<CtfAcademyData>> => {
+  try {
+    const result = await verifyMfaLogin(mfaToken, code);
+    return {
+      ok: true,
+      message: result.message || 'Verificación MFA completada.',
+      data: result.data,
+    };
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : 'Código MFA inválido';
     return { ok: false, message };
   }
 };

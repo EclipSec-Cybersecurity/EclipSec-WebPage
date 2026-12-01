@@ -121,7 +121,7 @@ const HomeContactSection = () => {
                                     id="home-contact-name"
                                     type="text"
                                     {...register('name')}
-                                    placeholder="Nombre completo"
+                                    placeholder="Ej. Matías Valdés"
                                     className="w-full px-4 py-2.5 bg-background/60 border border-border rounded-lg text-sm text-text placeholder:text-text-muted/40 focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
                                 />
                                 {errors.name && (
@@ -143,7 +143,7 @@ const HomeContactSection = () => {
                                     id="home-contact-company"
                                     type="text"
                                     {...register('company')}
-                                    placeholder="Organización"
+                                    placeholder="Ej. Organización SpA"
                                     className="w-full px-4 py-2.5 bg-background/60 border border-border rounded-lg text-sm text-text placeholder:text-text-muted/40 focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
                                 />
                             </div>

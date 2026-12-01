@@ -19,11 +19,12 @@ describe('Contact Page', () => {
         expect(screen.getByText(new RegExp(`${SITE_CONFIG.name}.*Contact`))).toBeInTheDocument();
     });
 
-    it('renders the contact form with all fields', () => {
+    it('renders the contact form with professional non-generic placeholders', () => {
         render(<Contact />);
-        expect(screen.getByPlaceholderText('John Doe')).toBeInTheDocument();
-        expect(screen.getByPlaceholderText('Empresa SPA')).toBeInTheDocument();
-        expect(screen.getByPlaceholderText('john@empresa.com')).toBeInTheDocument();
+        expect(screen.getByPlaceholderText('Matías Valdés')).toBeInTheDocument();
+        expect(screen.getByPlaceholderText('Organización SpA')).toBeInTheDocument();
+        expect(screen.getByPlaceholderText('mvaldes@organizacion.cl')).toBeInTheDocument();
+        expect(screen.queryByPlaceholderText('John Doe')).not.toBeInTheDocument();
     });
 
     it('renders the submit button', () => {

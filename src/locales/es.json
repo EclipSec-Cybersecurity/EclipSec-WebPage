@@ -40,19 +40,19 @@
     },
     "about": {
         "title": "Quiénes Somos",
-        "subtitle": "Conoce el perfil de las personas detrás de esta iniciativa.",
+        "subtitle": "Fundación técnica, formación en Ingeniería en Tecnologías de Información (UCN) y experiencia aplicada en ciberseguridad institucional y desarrollo de software.",
         "team": {
             "students": {
-                "title": "Estudiantes UCN",
-                "description": "Somos estudiantes de Ingeniería en Tecnologías de Información en la Universidad Católica del Norte Coquimbo (UCN), especializándonos en el minor de Ciberseguridad y cursando nuestro último año académico."
+                "title": "Formación Académica y Fundador",
+                "description": "EclipSec E.I.R.L. nace en Coquimbo impulsado por Daniel Trigo, estudiante de último ciclo de Ingeniería en Tecnologías de Información en la Universidad Católica del Norte (UCN) con enfoque en Ciberseguridad."
             },
             "experience": {
-                "title": "Experiencia y Eficiencia",
-                "description": "Gracias a las experiencias adquiridas en nuestro camino educativo, poseemos mejor manejo de proyectos y trabajos priorizando al cliente, aplicando metodologías ágiles."
+                "title": "Experiencia Aplicada en Sector Público y CTF",
+                "description": "Experiencia práctica en ciberseguridad y desarrollo TI en la Ilustre Municipalidad de Coquimbo (Gap Analysis Ley 21.663 ANCI, Ley 21.719, ISO/IEC 27001/27002/27035, DRP y monitoreo en vivo de tokens USB) y organización técnica en ElquiHack CTF."
             },
             "support": {
-                "title": "Asistencia Constante",
-                "description": "Nuestra visión no termina con la entrega de un proyecto. Continuamos con seguimiento y asistencia constante para asegurar un sello de calidad."
+                "title": "Acompañamiento y Calidad Continua",
+                "description": "Trabajamos con alcance claro, documentación verificable y seguimiento post-entrega en soluciones web, auditorías, continuidad operacional y formación técnica para organizaciones."
             }
         }
     },

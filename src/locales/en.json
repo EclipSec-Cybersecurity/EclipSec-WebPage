@@ -40,19 +40,19 @@
     },
     "about": {
         "title": "Who We Are",
-        "subtitle": "Meet the people behind the initiative.",
+        "subtitle": "Technical foundation, IT Engineering training (UCN), and applied experience in institutional cybersecurity and software development.",
         "team": {
             "students": {
-                "title": "UCN Students",
-                "description": "We are IT Engineering students at Universidad Católica del Norte (UCN), specializing in Cybersecurity and currently in our final academic year."
+                "title": "Academic Background & Founder",
+                "description": "EclipSec E.I.R.L. was founded in Coquimbo by Daniel Trigo, a final-year IT Engineering student at Universidad Católica del Norte (UCN) focused on Cybersecurity."
             },
             "experience": {
-                "title": "Experience & Efficiency",
-                "description": "Thanks to our academic journey, we possess strong project management skills, prioritizing client needs and applying agile methodologies."
+                "title": "Applied Public Sector & CTF Experience",
+                "description": "Hands-on cybersecurity and IT development experience at Ilustre Municipalidad de Coquimbo (Gap Analysis under Ley 21.663 ANCI, Ley 21.719, ISO/IEC 27001/27002/27035, DRP, and live USB token monitoring) plus technical staff & organization at ElquiHack CTF."
             },
             "support": {
-                "title": "Constant Support",
-                "description": "Our vision doesn't end with project delivery. We provide ongoing support and assistance to ensure a seal of quality."
+                "title": "Continuous Support & Quality",
+                "description": "We work with clear scope, verifiable deliverables, and post-delivery follow-up across web platforms, security assessments, operational continuity, and technical training."
             }
         }
     },
