@@ -27,6 +27,7 @@ const Navbar = () => {
 
     const navLinks = [
         { name: t('common.services'), path: NAV_ROUTES.services },
+        { name: t('common.quote'), path: NAV_ROUTES.quote },
         { name: t('common.about'), path: NAV_ROUTES.about },
         { name: t('common.ctf'), path: NAV_ROUTES.ctf },
     ];

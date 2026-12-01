@@ -2,6 +2,7 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import Layout from './components/layout/Layout';
 import Home from './pages/Home';
 import Services from './pages/Services';
+import Quote from './pages/Quote';
 import About from './pages/About';
 import Contact from './pages/Contact';
 import CTF from './pages/CTF';
@@ -36,6 +37,7 @@ function App() {
           <Route path="/" element={<Layout />}>
             <Route index element={<Home />} />
             <Route path="servicios" element={<Services />} />
+            <Route path="cotizar" element={<Quote />} />
             <Route path="nosotros" element={<About />} />
             <Route path="contacto" element={<Contact />} />
             {/* Fallback to Home for unknown routes */}

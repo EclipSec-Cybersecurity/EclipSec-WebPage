@@ -12,6 +12,9 @@ export const SITE_CONFIG = {
     email: 'contacto@eclipsec.cl',
     /** Formspree form endpoint for the contact form */
     formspreeEndpoint: import.meta.env.VITE_FORMSPREE_ENDPOINT || '',
+    /** Commercial endpoint for public quote requests (falls back to formspreeEndpoint if omitted) */
+    quoteEndpoint:
+        import.meta.env.VITE_QUOTE_ENDPOINT || import.meta.env.VITE_FORMSPREE_ENDPOINT || '',
     /** Backend API URL (e.g. Railway) - falls back to same-origin /api if empty */
     apiUrl: ((import.meta.env.VITE_API_URL || (import.meta.env as Record<string, string | undefined>).NEXT_PUBLIC_API_URL || '') as string).replace(/\/+$/, ''),
 } as const;
@@ -25,6 +28,7 @@ export const SOCIAL_LINKS = {
 export const NAV_ROUTES = {
     home: '/',
     services: '/servicios',
+    quote: '/cotizar',
     about: '/nosotros',
     contact: '/contacto',
     ctf: '/ctf',
