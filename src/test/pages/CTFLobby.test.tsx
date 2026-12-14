@@ -356,4 +356,75 @@ describe('CTFLobby page', () => {
     expect(screen.getByRole('button', { name: /participantes/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /editar/i })).toBeInTheDocument();
   });
+
+  it('allows admin to generate a complete event from a difficulty preset and custom challenge count', async () => {
+    const user = userEvent.setup();
+    mocks.getChallenges.mockResolvedValue([
+      make({ id: 'c-e1', slug: 'e1', title: 'Fácil Web', category: 'web', difficulty: 'EASY', points: 100 }),
+      make({ id: 'c-e2', slug: 'e2', title: 'Fácil Crypto', category: 'crypto', difficulty: 'EASY', points: 100 }),
+      make({ id: 'c-h1', slug: 'h1', title: 'Difícil Pwn', category: 'pwn', difficulty: 'HARD', points: 450 }),
+    ]);
+    mocks.getAcademyState.mockResolvedValue({
+      session: { username: 'admin', role: 'admin' },
+      currentUser: { id: 'a1', username: 'admin', role: 'admin', nationality: 'CL', score: 0, rankName: 'Root', globalRank: 1 },
+      leaderboard: [],
+      participants: 1,
+    });
+    mocks.adminGetEvents.mockResolvedValue([]);
+    mocks.adminCreateEvent.mockResolvedValue({
+      id: 'new-ev',
+      slug: 'taller-practico',
+      title: 'Taller Práctico CTF — Nivel Inicial',
+      description: 'Desc',
+      visibility: 'PRIVATE',
+      join_code: 'ABC123',
+      status: 'UPCOMING',
+      registration_status: 'OPEN',
+      registration_start: '2026-12-14T18:00:00Z',
+      registration_end: '2026-12-15T00:00:00Z',
+      starts_at: '2026-12-14T20:00:00Z',
+      ends_at: '2026-12-14T23:00:00Z',
+      participants_count: 0,
+      challenges_count: 1,
+      challenge_ids: ['c-e2'],
+      is_registered: false,
+      is_active: true,
+      created_at: '2026-12-14T18:00:00Z',
+    });
+
+    render(<CTFLobby />);
+    await screen.findByText('Fácil Web');
+    await user.click(screen.getByRole('tab', { name: /eventos ctf/i }));
+
+    await user.click(await screen.findByRole('button', { name: /crear evento ctf/i }));
+    const dialog = screen.getByRole('dialog', { name: /crear evento ctf/i });
+
+    // Pick EASY preset
+    await user.click(within(dialog).getByRole('button', { name: /iniciación \/ taller \(fácil\)/i }));
+
+    expect(
+      within(dialog).getByDisplayValue('Taller Práctico CTF — Nivel Inicial')
+    ).toBeInTheDocument();
+
+    // Change count to 1 and apply custom selection
+    const countInput = within(dialog).getByLabelText(/cantidad de ejercicios/i);
+    await user.clear(countInput);
+    await user.type(countInput, '1');
+    await user.click(within(dialog).getByRole('button', { name: /aplicar selección/i }));
+
+    expect(within(dialog).getByText(/1 ejercicios · 100 pts/i)).toBeInTheDocument();
+
+    await user.click(within(dialog).getByRole('button', { name: /^crear evento ctf$/i }));
+
+    await waitFor(() =>
+      expect(mocks.adminCreateEvent).toHaveBeenCalledWith(
+        expect.objectContaining({
+          title: 'Taller Práctico CTF — Nivel Inicial',
+          visibility: 'PRIVATE',
+          max_participants: 40,
+          challenge_ids: ['c-e2'],
+        })
+      )
+    );
+  });
 });

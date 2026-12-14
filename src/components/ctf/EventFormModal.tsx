@@ -10,7 +10,17 @@ import {
     AlertCircle,
     Search,
     CalendarClock,
+    Sparkles,
+    Shuffle,
+    Layers,
 } from 'lucide-react';
+import {
+    CTF_EVENT_PRESETS,
+    selectChallengesByCriteria,
+    summarizeChallenges,
+    type CtfEventPreset,
+    type PresetDifficultyMode,
+} from '../../config/ctfEventPresets';
 import type { BackendChallenge } from '../../services/challenges';
 import type {
     CtfEventAdmin,
@@ -27,6 +37,15 @@ interface EventFormModalProps {
 }
 
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+const DIFFICULTY_MODE_OPTIONS: { key: PresetDifficultyMode; label: string }[] = [
+    { key: 'EASY', label: 'Fácil' },
+    { key: 'MEDIUM', label: 'Media' },
+    { key: 'HARD', label: 'Difícil' },
+    { key: 'MIXED', label: 'Mixto' },
+];
+
+const QUICK_COUNTS = [4, 6, 8, 10];
 
 const generateRandomCode = (): string => {
     let out = '';
@@ -45,12 +64,12 @@ const toLocalInputValue = (isoOrDate: string | Date): string => {
     )}:${pad(d.getMinutes())}`;
 };
 
-const defaultSchedule = () => {
+const defaultSchedule = (durationHours = 4) => {
     const now = new Date();
     const regStart = new Date(now.getTime());
-    const regEnd = new Date(now.getTime() + 48 * 3600 * 1000);
     const startsAt = new Date(now.getTime() + 2 * 3600 * 1000);
-    const endsAt = new Date(now.getTime() + 6 * 3600 * 1000);
+    const endsAt = new Date(startsAt.getTime() + durationHours * 3600 * 1000);
+    const regEnd = new Date(endsAt.getTime());
     return {
         regStart: toLocalInputValue(regStart),
         regEnd: toLocalInputValue(regEnd),
@@ -77,15 +96,54 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
     const [maxParticipants, setMaxParticipants] = useState('');
     const [isActive, setIsActive] = useState(true);
     const [selectedIds, setSelectedIds] = useState<string[]>([]);
+
+    // Preset & automatic challenge builder state
+    const [activePresetId, setActivePresetId] = useState<CtfEventPreset['id'] | null>(null);
+    const [builderMode, setBuilderMode] = useState<PresetDifficultyMode>('MIXED');
+    const [builderCountInput, setBuilderCountInput] = useState<string>('6');
+    const [builderCategories, setBuilderCategories] = useState<string[]>([]);
+    const [selectionNote, setSelectionNote] = useState<string>('');
+
+    const builderCount = Math.max(1, parseInt(builderCountInput, 10) || 1);
+
     const [challengeFilter, setChallengeFilter] = useState('');
     const [saving, setSaving] = useState(false);
     const [copied, setCopied] = useState(false);
     const [error, setError] = useState('');
 
+    const availableCategories = useMemo(() => {
+        const set = new Set<string>();
+        allChallenges.forEach((ch) => set.add(ch.category.toLowerCase()));
+        return [...set].sort();
+    }, [allChallenges]);
+
+    const presetAvailability = useMemo(() => {
+        const map: Record<PresetDifficultyMode, number> = {
+            EASY: 0,
+            MEDIUM: 0,
+            HARD: 0,
+            MIXED: allChallenges.length,
+        };
+        allChallenges.forEach((ch) => {
+            const d = ch.difficulty.toUpperCase();
+            if (d === 'EASY') map.EASY += 1;
+            else if (d === 'MEDIUM') map.MEDIUM += 1;
+            else if (d === 'HARD' || d === 'INSANE') map.HARD += 1;
+        });
+        return map;
+    }, [allChallenges]);
+
+    const selectionSummary = useMemo(
+        () => summarizeChallenges(allChallenges, selectedIds),
+        [allChallenges, selectedIds]
+    );
+
     useEffect(() => {
         if (!open) return;
         setError('');
+        setSelectionNote('');
         setChallengeFilter('');
+        setBuilderCategories([]);
         if (initialEvent) {
             setTitle(initialEvent.title);
             setDescription(initialEvent.description || '');
@@ -100,8 +158,11 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
             );
             setIsActive(initialEvent.is_active);
             setSelectedIds(initialEvent.challenge_ids || []);
+            setActivePresetId(null);
+            setBuilderMode('MIXED');
+            setBuilderCountInput(String(Math.max(1, initialEvent.challenge_ids?.length || 6)));
         } else {
-            const def = defaultSchedule();
+            const def = defaultSchedule(4);
             setTitle('');
             setDescription('');
             setVisibility('PRIVATE');
@@ -113,8 +174,11 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
             setMaxParticipants('');
             setIsActive(true);
             setSelectedIds([]);
+            setActivePresetId(null);
+            setBuilderMode('MIXED');
+            setBuilderCountInput(String(Math.min(6, Math.max(1, allChallenges.length || 6))));
         }
-    }, [open, initialEvent]);
+    }, [open, initialEvent, allChallenges.length]);
 
     const filteredChallenges = useMemo(() => {
         const q = challengeFilter.trim().toLowerCase();
@@ -123,11 +187,72 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
             (ch) =>
                 ch.title.toLowerCase().includes(q) ||
                 ch.category.toLowerCase().includes(q) ||
-                ch.slug.toLowerCase().includes(q)
+                ch.slug.toLowerCase().includes(q) ||
+                ch.difficulty.toLowerCase().includes(q)
         );
     }, [allChallenges, challengeFilter]);
 
     if (!open) return null;
+
+    const runAutoSelection = (
+        mode: PresetDifficultyMode,
+        count: number,
+        categories: string[],
+        shuffle: boolean
+    ) => {
+        const result = selectChallengesByCriteria(allChallenges, {
+            mode,
+            count,
+            categories,
+            shuffle,
+        });
+        setSelectedIds(result.selectedIds);
+        if (result.availableCount === 0) {
+            setSelectionNote(
+                'No hay ejercicios disponibles en el catálogo con esa dificultad/categoría.'
+            );
+        } else if (result.shortfall > 0) {
+            setSelectionNote(
+                `Solo existen ${result.availableCount} retos que cumplen este criterio; se seleccionaron todos los disponibles.`
+            );
+        } else {
+            setSelectionNote('');
+        }
+    };
+
+    const handleApplyPreset = (preset: CtfEventPreset) => {
+        setActivePresetId(preset.id);
+        setBuilderMode(preset.mode);
+        setBuilderCountInput(String(preset.defaultChallengeCount));
+        setBuilderCategories([]);
+
+        setTitle(preset.defaultTitle);
+        setDescription(preset.defaultDescription);
+        setVisibility(preset.defaultVisibility);
+        setMaxParticipants(String(preset.defaultMaxParticipants));
+
+        const baseStart = startsAt ? new Date(startsAt) : new Date(Date.now() + 2 * 3600 * 1000);
+        const validStart = Number.isNaN(baseStart.getTime())
+            ? new Date(Date.now() + 2 * 3600 * 1000)
+            : baseStart;
+        const computedEnd = new Date(
+            validStart.getTime() + preset.defaultDurationHours * 3600 * 1000
+        );
+        setStartsAt(toLocalInputValue(validStart));
+        setEndsAt(toLocalInputValue(computedEnd));
+
+        if (!registrationEnd) {
+            setRegistrationEnd(toLocalInputValue(computedEnd));
+        }
+
+        runAutoSelection(preset.mode, preset.defaultChallengeCount, [], false);
+    };
+
+    const toggleBuilderCategory = (cat: string) => {
+        setBuilderCategories((prev) =>
+            prev.includes(cat) ? prev.filter((item) => item !== cat) : [...prev, cat]
+        );
+    };
 
     const toggleChallenge = (id: string) => {
         setSelectedIds((prev) =>
@@ -217,7 +342,7 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
                 aria-modal="true"
                 aria-label={initialEvent ? 'Editar evento CTF' : 'Crear evento CTF'}
                 onClick={(e) => e.stopPropagation()}
-                className="bg-[#0a0d14] border border-[#00ff41]/50 rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto p-6 text-white shadow-[0_0_50px_rgba(0,255,65,0.18)]"
+                className="bg-[#0a0d14] border border-[#00ff41]/50 rounded-2xl w-full max-w-3xl max-h-[90vh] overflow-y-auto p-6 text-white shadow-[0_0_50px_rgba(0,255,65,0.18)]"
             >
                 <div className="flex items-center justify-between gap-4 pb-4 border-b border-white/10">
                     <div className="flex items-center gap-2.5">
@@ -247,6 +372,77 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
                         </div>
                     )}
 
+                    {/* Preset Quick-Start Builder */}
+                    <section
+                        aria-label="Presets de evento por dificultad"
+                        className="p-4 rounded-xl bg-white/[0.02] border border-[#00ff41]/25 space-y-3"
+                    >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex items-center gap-2">
+                                <Sparkles className="w-4 h-4 text-[#00ff41]" />
+                                <span className="text-xs font-black uppercase tracking-wider text-white">
+                                    Presets rápidos por dificultad
+                                </span>
+                            </div>
+                            <span className="text-[11px] text-gray-400">
+                                Autocompleta título, reglas, duración, cupo y selección balanceada de retos
+                            </span>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                            {CTF_EVENT_PRESETS.map((preset) => {
+                                const active = activePresetId === preset.id;
+                                const avail = presetAvailability[preset.mode];
+                                return (
+                                    <button
+                                        key={preset.id}
+                                        type="button"
+                                        onClick={() => handleApplyPreset(preset)}
+                                        aria-pressed={active}
+                                        className={`text-left p-3 rounded-xl border transition-all flex flex-col justify-between gap-2 ${
+                                            active
+                                                ? 'bg-white/[0.06] shadow-[0_0_18px_rgba(0,255,65,0.14)]'
+                                                : 'bg-black/60 border-white/10 hover:border-white/30'
+                                        }`}
+                                        style={
+                                            active ? { borderColor: preset.accentColor } : undefined
+                                        }
+                                    >
+                                        <div>
+                                            <div className="flex items-center justify-between gap-1.5">
+                                                <span
+                                                    className="text-[10px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded"
+                                                    style={{
+                                                        color: preset.accentColor,
+                                                        backgroundColor: `${preset.accentColor}18`,
+                                                    }}
+                                                >
+                                                    {preset.badge}
+                                                </span>
+                                                <span className="text-[10px] text-gray-400 font-mono">
+                                                    {preset.defaultDurationHours}h
+                                                </span>
+                                            </div>
+                                            <div className="text-xs font-bold text-white mt-2">
+                                                {preset.label}
+                                            </div>
+                                            <p className="text-[11px] text-gray-400 mt-1 leading-snug line-clamp-2">
+                                                {preset.summary}
+                                            </p>
+                                        </div>
+
+                                        <div className="text-[10px] text-gray-300 pt-1.5 border-t border-white/10 flex items-center justify-between">
+                                            <span>{preset.defaultChallengeCount} retos</span>
+                                            <span className="text-gray-400">
+                                                {avail} disp. · {preset.defaultMaxParticipants} cupos
+                                            </span>
+                                        </div>
+                                    </button>
+                                );
+                            })}
+                        </div>
+                    </section>
+
                     {/* Title & Description */}
                     <div className="space-y-3">
                         <div>
@@ -265,7 +461,7 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
 
                         <div>
                             <label className="block text-xs font-bold uppercase tracking-wider text-gray-400 mb-1.5">
-                                Descripción
+                                Descripción y detalles
                             </label>
                             <textarea
                                 rows={2}
@@ -438,11 +634,189 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
                         </label>
                     </div>
 
-                    {/* Challenge Picker */}
-                    <div className="border border-white/10 rounded-xl p-4 bg-black/50 space-y-3">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                            <span className="text-xs font-bold uppercase tracking-wider text-gray-300">
-                                Retos asignados ({selectedIds.length} seleccionados)
+                    {/* Custom Difficulty + Quantity Challenge Generator */}
+                    <div className="border border-white/10 rounded-xl p-4 bg-black/60 space-y-4">
+                        <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-white/10">
+                            <div className="flex items-center gap-2">
+                                <Layers className="w-4 h-4 text-[#00ff41]" />
+                                <span className="text-xs font-black uppercase tracking-wider text-white">
+                                    Generador de ejercicios por dificultad y cantidad
+                                </span>
+                            </div>
+                            <span className="text-xs font-bold text-[#00ff41]">
+                                {selectionSummary.count} ejercicios · {selectionSummary.totalPoints} PTS
+                            </span>
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+                            <div className="md:col-span-5">
+                                <span className="block text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-1.5">
+                                    Dificultad de ejercicios
+                                </span>
+                                <div className="grid grid-cols-4 gap-1.5">
+                                    {DIFFICULTY_MODE_OPTIONS.map((opt) => (
+                                        <button
+                                            key={opt.key}
+                                            type="button"
+                                            onClick={() => setBuilderMode(opt.key)}
+                                            aria-pressed={builderMode === opt.key}
+                                            className={`px-2 py-1.5 rounded-lg text-[11px] font-bold border transition-colors ${
+                                                builderMode === opt.key
+                                                    ? 'bg-[#00ff41] text-black border-[#00ff41]'
+                                                    : 'bg-black border-white/15 text-gray-300 hover:border-white/35'
+                                            }`}
+                                        >
+                                            {opt.label}
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+
+                            <div className="md:col-span-4">
+                                <label
+                                    htmlFor="event-challenge-count"
+                                    className="block text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-1.5"
+                                >
+                                    Cantidad de ejercicios
+                                </label>
+                                <div className="flex items-center gap-1.5">
+                                    <input
+                                        id="event-challenge-count"
+                                        type="number"
+                                        min={1}
+                                        max={Math.max(20, allChallenges.length)}
+                                        value={builderCountInput}
+                                        onChange={(e) => setBuilderCountInput(e.target.value)}
+                                        onBlur={() => setBuilderCountInput(String(builderCount))}
+                                        className="w-16 px-2.5 py-1.5 rounded-lg bg-black border border-white/15 text-xs font-bold text-white focus:outline-none focus:border-[#00ff41]"
+                                    />
+                                    {QUICK_COUNTS.map((n) => (
+                                        <button
+                                            key={n}
+                                            type="button"
+                                            onClick={() => setBuilderCountInput(String(n))}
+                                            className={`px-2 py-1.5 rounded-lg text-[11px] font-bold border ${
+                                                builderCount === n
+                                                    ? 'border-[#00ff41] text-[#00ff41] bg-[#00ff41]/10'
+                                                    : 'border-white/10 text-gray-400 hover:text-white'
+                                            }`}
+                                        >
+                                            {n}
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+
+                            <div className="md:col-span-3 flex items-center gap-2 justify-end">
+                                <button
+                                    type="button"
+                                    onClick={() =>
+                                        runAutoSelection(
+                                            builderMode,
+                                            builderCount,
+                                            builderCategories,
+                                            false
+                                        )
+                                    }
+                                    className="flex-1 px-3 py-1.5 rounded-lg text-xs font-black bg-[#00ff41]/15 border border-[#00ff41]/60 text-[#00ff41] hover:bg-[#00ff41] hover:text-black transition-colors"
+                                >
+                                    Aplicar selección
+                                </button>
+                                <button
+                                    type="button"
+                                    title="Re-mezclar selección aleatoria"
+                                    aria-label="Re-mezclar ejercicios"
+                                    onClick={() =>
+                                        runAutoSelection(
+                                            builderMode,
+                                            builderCount,
+                                            builderCategories,
+                                            true
+                                        )
+                                    }
+                                    className="p-1.5 rounded-lg border border-white/15 bg-black text-gray-300 hover:text-[#00ff41] hover:border-[#00ff41]/50"
+                                >
+                                    <Shuffle className="w-4 h-4" />
+                                </button>
+                            </div>
+                        </div>
+
+                        {/* Optional category filter chips */}
+                        {availableCategories.length > 0 && (
+                            <div className="flex flex-wrap items-center gap-1.5">
+                                <span className="text-[10px] uppercase tracking-wider text-gray-400 mr-1">
+                                    Categorías:
+                                </span>
+                                <button
+                                    type="button"
+                                    onClick={() => setBuilderCategories([])}
+                                    className={`px-2 py-0.5 rounded-md text-[10px] font-bold uppercase border ${
+                                        builderCategories.length === 0
+                                            ? 'bg-[#00ff41]/15 border-[#00ff41]/50 text-[#00ff41]'
+                                            : 'border-white/10 text-gray-400 hover:text-white'
+                                    }`}
+                                >
+                                    Todas
+                                </button>
+                                {availableCategories.map((cat) => {
+                                    const active = builderCategories.includes(cat);
+                                    return (
+                                        <button
+                                            key={cat}
+                                            type="button"
+                                            onClick={() => toggleBuilderCategory(cat)}
+                                            className={`px-2 py-0.5 rounded-md text-[10px] font-bold uppercase border ${
+                                                active
+                                                    ? 'bg-[#00ff41]/15 border-[#00ff41]/50 text-[#00ff41]'
+                                                    : 'border-white/10 text-gray-400 hover:text-white'
+                                            }`}
+                                        >
+                                            {cat}
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                        )}
+
+                        {selectionNote && (
+                            <p className="text-[11px] text-amber-300 bg-amber-500/10 border border-amber-400/30 rounded-lg px-3 py-1.5">
+                                {selectionNote}
+                            </p>
+                        )}
+
+                        {/* Live Breakdown Bar */}
+                        {selectionSummary.count > 0 && (
+                            <div className="flex flex-wrap items-center gap-2 text-[11px] text-gray-300 bg-white/[0.02] border border-white/10 rounded-lg px-3 py-2">
+                                <span className="text-emerald-400 font-semibold">
+                                    Fácil: {selectionSummary.byDifficulty.EASY}
+                                </span>
+                                <span className="text-gray-600">·</span>
+                                <span className="text-yellow-400 font-semibold">
+                                    Media: {selectionSummary.byDifficulty.MEDIUM}
+                                </span>
+                                <span className="text-gray-600">·</span>
+                                <span className="text-red-400 font-semibold">
+                                    Difícil:{' '}
+                                    {selectionSummary.byDifficulty.HARD +
+                                        selectionSummary.byDifficulty.INSANE}
+                                </span>
+                                {Object.keys(selectionSummary.byCategory).length > 0 && (
+                                    <>
+                                        <span className="text-gray-600">|</span>
+                                        <span className="text-gray-400 uppercase">
+                                            {Object.entries(selectionSummary.byCategory)
+                                                .map(([k, v]) => `${k}: ${v}`)
+                                                .join(' · ')}
+                                        </span>
+                                    </>
+                                )}
+                            </div>
+                        )}
+
+                        {/* Manual fine-tuning challenge list */}
+                        <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                            <span className="text-[11px] font-bold uppercase tracking-wider text-gray-400">
+                                Ajuste manual ({selectedIds.length} seleccionados)
                             </span>
                             <div className="relative w-full sm:w-56">
                                 <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-500" />
@@ -456,7 +830,7 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
                             </div>
                         </div>
 
-                        <div className="max-h-48 overflow-y-auto divide-y divide-white/5 pr-1">
+                        <div className="max-h-44 overflow-y-auto divide-y divide-white/5 pr-1">
                             {filteredChallenges.length === 0 ? (
                                 <p className="text-xs text-gray-500 py-4 text-center">
                                     No hay retos que coincidan.
@@ -483,6 +857,9 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
                                             <div className="flex items-center gap-2 shrink-0 text-[10px]">
                                                 <span className="uppercase px-2 py-0.5 rounded bg-white/5 text-gray-300">
                                                     {ch.category}
+                                                </span>
+                                                <span className="uppercase px-2 py-0.5 rounded bg-white/5 text-gray-400">
+                                                    {ch.difficulty}
                                                 </span>
                                                 <span className="text-[#00ff41] font-bold">
                                                     {ch.points} PTS
