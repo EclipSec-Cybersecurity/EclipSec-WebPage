@@ -30,14 +30,17 @@ import {
     Check,
     Home,
     Shield,
+    Calendar,
 } from 'lucide-react';
 import { NAV_ROUTES } from '../config/site';
 import { getAcademyState, logoutAcademy } from '../lib/ctfAcademy';
 import { CLI_INSTALLERS, downloadCliLinkFile } from '../lib/cliLink';
 import { getChallenges, type BackendChallenge } from '../services/challenges';
+import { getEvents } from '../services/events';
 import { isLoggedIn, type CtfUser } from '../services/auth';
 import { CategorySidebarFilter } from '../components/ctf/CategorySidebarFilter';
 import { RecentChallengesScoreboard } from '../components/ctf/RecentChallengesScoreboard';
+import { CTFEventsSection } from '../components/ctf/CTFEventsSection';
 
 type Difficulty = BackendChallenge['difficulty'];
 type StatusFilter = 'ALL' | 'PENDING' | 'SOLVED';
@@ -208,6 +211,8 @@ const CTFLobby = () => {
     const [status, setStatus] = useState<StatusFilter>('ALL');
     const [sort, setSort] = useState<SortKey>('RECOMMENDED');
     const [viewMode, setViewMode] = useState<'grid' | 'list'>('list');
+    const [activeSection, setActiveSection] = useState<'challenges' | 'events'>('challenges');
+    const [eventsCount, setEventsCount] = useState<number>(0);
 
     const [selectedChallenge, setSelectedChallenge] = useState<BackendChallenge | null>(null);
     const [showHints, setShowHints] = useState(false);
@@ -264,6 +269,13 @@ const CTFLobby = () => {
                     : 'No se pudo cargar el catálogo de retos.'
             );
         }
+
+        // Non-blocking background count for Events tab badge
+        getEvents()
+            .then((evs) => setEventsCount(evs.length))
+            .catch(() => {
+                /* keep silent if events endpoint unavailable */
+            });
 
         setLoading(false);
     }, []);
@@ -688,7 +700,83 @@ const CTFLobby = () => {
                     </motion.section>
                 </div>
 
-                {/* Main 3-Column Content Area */}
+                {/* ── Section Switcher: Ejercicios Libres vs Eventos CTF ── */}
+                <div
+                    role="tablist"
+                    aria-label="Secciones de la arena"
+                    className="flex flex-wrap items-center justify-between gap-3 border-b border-[#00ff41]/20 pb-3"
+                >
+                    <div className="flex flex-wrap items-center gap-2.5">
+                        <button
+                            type="button"
+                            role="tab"
+                            aria-selected={activeSection === 'challenges'}
+                            onClick={() => setActiveSection('challenges')}
+                            className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-black uppercase tracking-wider transition-all ${
+                                activeSection === 'challenges'
+                                    ? 'bg-[#00ff41] text-black shadow-[0_0_20px_rgba(0,255,65,0.28)]'
+                                    : 'bg-[#0a0a0a] border border-[#00ff41]/25 text-gray-300 hover:border-[#00ff41]/60 hover:text-white'
+                            }`}
+                        >
+                            <Target className="w-4 h-4" />
+                            <span>Ejercicios Libres</span>
+                            <span
+                                className={`px-1.5 py-0.5 rounded text-[10px] ${
+                                    activeSection === 'challenges'
+                                        ? 'bg-black/20 text-black'
+                                        : 'bg-[#00ff41]/15 text-[#00ff41]'
+                                }`}
+                            >
+                                {challenges.length}
+                            </span>
+                        </button>
+
+                        <button
+                            type="button"
+                            role="tab"
+                            aria-selected={activeSection === 'events'}
+                            onClick={() => setActiveSection('events')}
+                            className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-black uppercase tracking-wider transition-all ${
+                                activeSection === 'events'
+                                    ? 'bg-[#00ff41] text-black shadow-[0_0_20px_rgba(0,255,65,0.28)]'
+                                    : 'bg-[#0a0a0a] border border-[#00ff41]/25 text-gray-300 hover:border-[#00ff41]/60 hover:text-white'
+                            }`}
+                        >
+                            <Calendar className="w-4 h-4" />
+                            <span>Eventos CTF</span>
+                            <span
+                                className={`px-1.5 py-0.5 rounded text-[10px] ${
+                                    activeSection === 'events'
+                                        ? 'bg-black/20 text-black'
+                                        : 'bg-[#00ff41]/15 text-[#00ff41]'
+                                }`}
+                            >
+                                {eventsCount}
+                            </span>
+                            {currentUser?.role === 'admin' && (
+                                <span
+                                    className={`px-1.5 py-0.5 rounded text-[9px] font-black uppercase ${
+                                        activeSection === 'events'
+                                            ? 'bg-black text-[#00ff41]'
+                                            : 'bg-amber-500/20 text-amber-300 border border-amber-400/40'
+                                    }`}
+                                >
+                                    Admin
+                                </span>
+                            )}
+                        </button>
+                    </div>
+                </div>
+
+                {activeSection === 'events' ? (
+                    <CTFEventsSection
+                        isAdmin={currentUser?.role === 'admin'}
+                        allChallenges={challenges}
+                        onOpenChallenge={openChallenge}
+                        onEventsLoaded={(evs) => setEventsCount(evs.length)}
+                    />
+                ) : (
+                /* Main 3-Column Content Area */
                 <div className="flex flex-col xl:flex-row gap-6 items-start">
                     {/* Left Sidebar */}
                     <div className="hidden xl:block sticky top-6 w-64 shrink-0">
@@ -1158,6 +1246,7 @@ const CTFLobby = () => {
                         <RecentChallengesScoreboard />
                     </div>
                 </div>
+                )}
             </div>
 
             {/* ── Challenge Quick Modal Detail ── */}

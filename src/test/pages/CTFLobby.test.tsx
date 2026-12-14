@@ -10,12 +10,33 @@ const mocks = vi.hoisted(() => ({
   getChallengeCategories: vi.fn(),
   getAcademyState: vi.fn(),
   logoutAcademy: vi.fn(),
+  getEvents: vi.fn(),
+  getEventDetail: vi.fn(),
+  joinEvent: vi.fn(),
+  adminGetEvents: vi.fn(),
+  adminCreateEvent: vi.fn(),
+  adminUpdateEvent: vi.fn(),
+  adminDeleteEvent: vi.fn(),
+  adminGetEventParticipants: vi.fn(),
+  adminRemoveEventParticipant: vi.fn(),
 }));
 
 vi.mock('../../services/challenges', () => ({
   getChallenges: mocks.getChallenges,
   getRecentChallenges: mocks.getRecentChallenges,
   getChallengeCategories: mocks.getChallengeCategories,
+}));
+
+vi.mock('../../services/events', () => ({
+  getEvents: mocks.getEvents,
+  getEventDetail: mocks.getEventDetail,
+  joinEvent: mocks.joinEvent,
+  adminGetEvents: mocks.adminGetEvents,
+  adminCreateEvent: mocks.adminCreateEvent,
+  adminUpdateEvent: mocks.adminUpdateEvent,
+  adminDeleteEvent: mocks.adminDeleteEvent,
+  adminGetEventParticipants: mocks.adminGetEventParticipants,
+  adminRemoveEventParticipant: mocks.adminRemoveEventParticipant,
 }));
 
 vi.mock('../../lib/ctfAcademy', () => ({
@@ -55,6 +76,8 @@ describe('CTFLobby page', () => {
     mocks.getChallenges.mockResolvedValue(CHALLENGES);
     mocks.getRecentChallenges.mockResolvedValue([]);
     mocks.getChallengeCategories.mockResolvedValue([]);
+    mocks.getEvents.mockResolvedValue([]);
+    mocks.adminGetEvents.mockResolvedValue([]);
     mocks.getAcademyState.mockResolvedValue({
       session: { username: 'neo', role: 'user' },
       currentUser: { id: 'u', username: 'neo', role: 'user', nationality: 'CL', score: 100, rankName: 'Noob', globalRank: 3 },
@@ -231,5 +254,106 @@ describe('CTFLobby page', () => {
     await user.click(gridBtn);
     expect(gridBtn).toHaveAttribute('aria-pressed', 'true');
     expect(listBtn).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('shows CTF events section to regular users with status and 6-char join flow, without admin controls', async () => {
+    const user = userEvent.setup();
+    mocks.getEvents.mockResolvedValue([
+      {
+        id: 'ev-1',
+        slug: 'torneo-privado',
+        title: 'Torneo Privado UCN',
+        description: 'Evento por invitación',
+        visibility: 'PRIVATE',
+        status: 'LIVE',
+        registration_status: 'OPEN',
+        registration_start: '2026-12-01T12:00:00Z',
+        registration_end: '2026-12-20T12:00:00Z',
+        starts_at: '2026-12-10T12:00:00Z',
+        ends_at: '2026-12-20T12:00:00Z',
+        participants_count: 5,
+        challenges_count: 3,
+        is_registered: false,
+        is_active: true,
+      },
+    ]);
+    mocks.joinEvent.mockResolvedValue({
+      id: 'ev-1',
+      slug: 'torneo-privado',
+      title: 'Torneo Privado UCN',
+      description: 'Evento por invitación',
+      visibility: 'PRIVATE',
+      status: 'LIVE',
+      registration_status: 'OPEN',
+      registration_start: '2026-12-01T12:00:00Z',
+      registration_end: '2026-12-20T12:00:00Z',
+      starts_at: '2026-12-10T12:00:00Z',
+      ends_at: '2026-12-20T12:00:00Z',
+      participants_count: 6,
+      challenges_count: 3,
+      is_registered: true,
+      is_active: true,
+    });
+
+    render(<CTFLobby />);
+    await screen.findByText('SQLi Login Bypass');
+
+    await user.click(screen.getByRole('tab', { name: /eventos ctf/i }));
+
+    expect(await screen.findByText('Torneo Privado UCN')).toBeInTheDocument();
+    expect(screen.getByText('Privado')).toBeInTheDocument();
+    expect(screen.getAllByText('En curso').length).toBeGreaterThanOrEqual(2);
+    expect(screen.queryByRole('button', { name: /crear evento ctf/i })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /unirse con código/i }));
+    const dialog = screen.getByRole('dialog', { name: /unirse a torneo privado ucn/i });
+    await user.type(within(dialog).getByLabelText(/código secreto/i), 'eclp26');
+    await user.click(within(dialog).getByRole('button', { name: /confirmar acceso/i }));
+
+    await waitFor(() => expect(mocks.joinEvent).toHaveBeenCalledWith('ev-1', 'ECLP26'));
+  });
+
+  it('shows admin event creator, secret join code, and management controls when user is admin', async () => {
+    const user = userEvent.setup();
+    mocks.getAcademyState.mockResolvedValue({
+      session: { username: 'admin', role: 'admin' },
+      currentUser: { id: 'a1', username: 'admin', role: 'admin', nationality: 'CL', score: 0, rankName: 'Root', globalRank: 1 },
+      leaderboard: [],
+      participants: 1,
+    });
+    mocks.adminGetEvents.mockResolvedValue([
+      {
+        id: 'ev-adm',
+        slug: 'torneo-admin',
+        title: 'Laboratorio Privado Red Team',
+        description: 'Solo invitados',
+        visibility: 'PRIVATE',
+        join_code: 'SEC777',
+        status: 'UPCOMING',
+        registration_status: 'OPEN',
+        registration_start: '2026-12-01T12:00:00Z',
+        registration_end: '2026-12-20T12:00:00Z',
+        starts_at: '2026-12-18T12:00:00Z',
+        ends_at: '2026-12-19T18:00:00Z',
+        participants_count: 2,
+        challenges_count: 1,
+        challenge_ids: ['1'],
+        is_registered: false,
+        is_active: true,
+        created_at: '2026-12-01T10:00:00Z',
+      },
+    ]);
+
+    render(<CTFLobby />);
+    await screen.findByText('SQLi Login Bypass');
+
+    await user.click(screen.getByRole('tab', { name: /eventos ctf/i }));
+
+    expect(await screen.findByText('Laboratorio Privado Red Team')).toBeInTheDocument();
+    expect(screen.getByText('SEC777')).toBeInTheDocument();
+    expect(screen.getByText('Próximo')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /crear evento ctf/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /participantes/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /editar/i })).toBeInTheDocument();
   });
 });
