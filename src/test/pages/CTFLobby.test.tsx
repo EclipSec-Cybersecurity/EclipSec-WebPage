@@ -217,10 +217,19 @@ describe('CTFLobby page', () => {
 
     const listBtn = screen.getByRole('button', { name: /vista en lista/i });
     const gridBtn = screen.getByRole('button', { name: /vista en cuadrícula/i });
-    expect(gridBtn).toHaveAttribute('aria-pressed', 'true');
-
-    await user.click(listBtn);
     expect(listBtn).toHaveAttribute('aria-pressed', 'true');
     expect(gridBtn).toHaveAttribute('aria-pressed', 'false');
+
+    // List view renders the table columns (category, name, status, solves count)
+    expect(screen.getByText('Ejercicio')).toBeInTheDocument();
+    expect(screen.getByText('Categoría')).toBeInTheDocument();
+    expect(screen.getByText('Resueltos', { selector: 'span' })).toBeInTheDocument();
+    expect(screen.getByText('Estado')).toBeInTheDocument();
+    expect(screen.getByText('Resuelto')).toBeInTheDocument();
+    expect(screen.getAllByText('Pendiente').length).toBe(2);
+
+    await user.click(gridBtn);
+    expect(gridBtn).toHaveAttribute('aria-pressed', 'true');
+    expect(listBtn).toHaveAttribute('aria-pressed', 'false');
   });
 });

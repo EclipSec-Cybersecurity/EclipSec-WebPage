@@ -9,7 +9,6 @@ import {
     AlertCircle,
     Loader2,
     UserPlus,
-    LayoutGrid,
     ShieldCheck,
     KeyRound,
 } from 'lucide-react';
@@ -155,7 +154,7 @@ const CTF = () => {
     };
 
     return (
-        <div className="min-h-screen bg-[#050505] text-[#00ff41] font-mono relative flex flex-col items-center justify-center py-20 px-4">
+        <div className="min-h-screen bg-[#050505] text-[#00ff41] font-mono relative flex flex-col overflow-x-hidden">
             {/* Cyber Grid Background */}
             <div
                 className="fixed inset-0 z-0 opacity-[0.06] pointer-events-none"
@@ -172,55 +171,102 @@ const CTF = () => {
                     backgroundSize: '100% 4px',
                 }}
             />
+            {/* Subtle radial accent */}
+            <div
+                aria-hidden="true"
+                className="fixed -top-40 -left-40 w-[520px] h-[520px] rounded-full bg-[#00ff41]/[0.06] blur-3xl pointer-events-none z-0"
+            />
 
-            {/* Back link */}
-            <Link
-                to={NAV_ROUTES.home}
-                className="fixed top-5 left-5 z-20 flex items-center gap-2 text-[#00ff41]/80 hover:text-[#00ff41] transition-colors text-xs border border-[#00ff41]/30 bg-black/80 px-3.5 py-2 rounded-xl"
-            >
-                <ArrowLeft className="w-3.5 h-3.5" /> Volver a eclipsec.cl
-            </Link>
+            {/* Top Navigation Bar */}
+            <header className="relative z-20 w-full max-w-6xl mx-auto px-5 sm:px-8 pt-6 pb-2 flex items-center justify-between gap-4">
+                <Link
+                    to={NAV_ROUTES.home}
+                    className="inline-flex items-center gap-2 text-[#00ff41]/80 hover:text-[#00ff41] transition-colors text-xs border border-[#00ff41]/30 bg-black/80 px-3.5 py-2 rounded-xl"
+                >
+                    <ArrowLeft className="w-3.5 h-3.5" /> Volver a eclipsec.cl
+                </Link>
+            </header>
 
-            {/* Public challenge catalog (no login required) */}
-            <Link
-                to={NAV_ROUTES.ctfChallenges}
-                className="fixed top-5 right-5 z-20 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition-all bg-[#00ff41]/10 border border-[#00ff41] text-[#00ff41] hover:bg-[#00ff41]/20"
-            >
-                <LayoutGrid className="w-3.5 h-3.5" /> Catálogo de challenges
-            </Link>
+            {/* Main 2-Column Landing Layout */}
+            <main className="relative z-10 flex-1 w-full max-w-6xl mx-auto px-5 sm:px-8 py-10 lg:py-14 flex items-center">
+                <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
+                    {/* Left Column: Brand Hero & Academia UCN Origin */}
+                    <motion.section
+                        initial={{ opacity: 0, x: -20 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        transition={{ duration: 0.45 }}
+                        className="lg:col-span-7 space-y-7 text-center lg:text-left"
+                    >
+                        {/* Extra-large collaborative badge */}
+                        <div className="inline-flex items-center gap-6 sm:gap-8 px-8 sm:px-10 py-5 sm:py-6 rounded-3xl bg-[#0a0a0a]/95 border border-[#00ff41]/35 shadow-[0_0_40px_rgba(0,255,65,0.18)]">
+                            <img
+                                src="/images/EclipSecLogo.png"
+                                alt="Logo EclipSec"
+                                className="w-16 h-16 sm:w-20 sm:h-20 object-contain"
+                            />
+                            <span className="text-gray-500 text-2xl sm:text-3xl font-bold select-none">
+                                ×
+                            </span>
+                            <img
+                                src="/images/ucn-colaboracion.png"
+                                alt="Logo Academia de Ciberseguridad UCN"
+                                className="h-16 sm:h-20 w-auto object-contain"
+                            />
+                        </div>
 
-            {/* Main card */}
-            <motion.div
-                initial={{ opacity: 0, y: 24 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.4 }}
-                className="relative z-10 w-full max-w-md"
-            >
-                {/* Header */}
-                <div className="text-center mb-7">
-                    <div className="inline-flex items-center gap-3 px-4 py-2 rounded-2xl bg-[#0a0a0a] border border-[#00ff41]/30 shadow-[0_0_20px_rgba(0,255,65,0.18)] mb-4">
-                        <img
-                            src="/images/EclipSecLogo.png"
-                            alt="Logo EclipSec"
-                            className="w-9 h-9 object-contain"
-                        />
-                        <span className="text-gray-500 font-bold">×</span>
-                        <img
-                            src="/images/ucn-colaboracion.png"
-                            alt="Logo Academia de Ciberseguridad UCN"
-                            className="h-9 w-auto object-contain"
-                        />
-                    </div>
-                    <h1 className="text-2xl font-bold tracking-tighter text-white">
-                        UCN <span className="text-[#00ff41]">CTF</span> ACADEMY
-                    </h1>
-                    <p className="text-[#00ff41]/60 text-[11px] mt-1 tracking-widest uppercase">
-                        Portal Seguro // Sesión JWT 4h + MFA
-                    </p>
-                </div>
+                        <div className="space-y-4">
+                            <h1 className="text-4xl sm:text-5xl font-black tracking-tight text-white leading-[1.08]">
+                                UCN <span className="text-[#00ff41]">CTF</span> ACADEMY
+                            </h1>
+                            <p className="text-sm sm:text-base text-gray-300 leading-relaxed max-w-xl mx-auto lg:mx-0">
+                                Esta CTF Academy nace en base a la creación de la{' '}
+                                <strong className="text-white">
+                                    Academia de Ciberseguridad UCN
+                                </strong>
+                                , impulsada junto a EclipSec para brindar un entorno práctico donde
+                                estudiantes y entusiastas entrenan en seguridad ofensiva, análisis
+                                forense, criptografía y explotación mediante retos reales.
+                            </p>
+                        </div>
 
-                {/* Card */}
-                <div className="border border-[#00ff41]/30 bg-black/80 rounded-xl overflow-hidden shadow-[0_0_40px_rgba(0,255,65,0.08)]">
+                        {/* Landing-style feature pillars */}
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 pt-2 max-w-xl mx-auto lg:mx-0">
+                            <div className="rounded-xl border border-white/10 bg-white/[0.02] p-4 text-left">
+                                <div className="text-xs font-bold text-[#00ff41] uppercase tracking-wider">
+                                    5 Categorías
+                                </div>
+                                <p className="text-[11px] text-gray-400 mt-1 leading-relaxed">
+                                    Web, Crypto, Forensics, Pwn y Misc con dificultad progresiva.
+                                </p>
+                            </div>
+                            <div className="rounded-xl border border-white/10 bg-white/[0.02] p-4 text-left">
+                                <div className="text-xs font-bold text-[#00ff41] uppercase tracking-wider">
+                                    Entorno Local CLI
+                                </div>
+                                <p className="text-[11px] text-gray-400 mt-1 leading-relaxed">
+                                    Descarga retos en Docker y valida flags directo desde tu equipo.
+                                </p>
+                            </div>
+                            <div className="rounded-xl border border-white/10 bg-white/[0.02] p-4 text-left">
+                                <div className="text-xs font-bold text-[#00ff41] uppercase tracking-wider">
+                                    Perfil y Ranking
+                                </div>
+                                <p className="text-[11px] text-gray-400 mt-1 leading-relaxed">
+                                    Registra tus avances, medallas y posición en el scoreboard UCN.
+                                </p>
+                            </div>
+                        </div>
+                    </motion.section>
+
+                    {/* Right Column: Auth Card */}
+                    <motion.div
+                        initial={{ opacity: 0, y: 24 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.4 }}
+                        className="lg:col-span-5 w-full max-w-md mx-auto lg:ml-auto"
+                    >
+                        {/* Card */}
+                        <div className="border border-[#00ff41]/30 bg-black/85 backdrop-blur rounded-2xl overflow-hidden shadow-[0_0_45px_rgba(0,255,65,0.1)]">
                     {/* Tab bar */}
                     {!mfaToken && (
                         <div className="flex border-b border-[#00ff41]/20">
@@ -456,7 +502,9 @@ const CTF = () => {
                 <p className="text-center text-[#00ff41]/30 text-[10px] mt-4 tracking-widest uppercase">
                     © {new Date().getFullYear()} EclipSec // Academia de Ciberseguridad UCN
                 </p>
-            </motion.div>
+                    </motion.div>
+                </div>
+            </main>
         </div>
     );
 };

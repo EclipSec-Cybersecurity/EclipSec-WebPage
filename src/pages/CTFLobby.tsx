@@ -102,6 +102,60 @@ const STATUS_OPTIONS: { key: StatusFilter; label: string }[] = [
     { key: 'SOLVED', label: 'Resueltos' },
 ];
 
+const DIFFICULTY_LABEL: Record<Difficulty, string> = {
+    EASY: 'Fácil',
+    MEDIUM: 'Media',
+    HARD: 'Difícil',
+    INSANE: 'Experto',
+};
+
+const DIFFICULTY_BARS: Record<Difficulty, number[]> = {
+    EASY: [45, 70, 95, 55, 22, 12, 10, 10, 10, 10],
+    MEDIUM: [25, 45, 85, 65, 95, 55, 24, 12, 10, 10],
+    HARD: [14, 14, 22, 35, 52, 72, 92, 85, 95, 55],
+    INSANE: [10, 10, 12, 14, 18, 25, 38, 60, 82, 100],
+};
+
+const BAR_COLORS = [
+    '#84cc16',
+    '#84cc16',
+    '#a3e635',
+    '#bef264',
+    '#eab308',
+    '#facc15',
+    '#f59e0b',
+    '#f97316',
+    '#ef4444',
+    '#dc2626',
+];
+
+const DifficultyBars: React.FC<{ difficulty: string }> = ({ difficulty }) => {
+    const key = (difficulty.toUpperCase() as Difficulty) in DIFFICULTY_BARS
+        ? (difficulty.toUpperCase() as Difficulty)
+        : 'EASY';
+    const heights = DIFFICULTY_BARS[key];
+    return (
+        <div
+            className="inline-flex items-end gap-[3px] h-5"
+            aria-label={`Nivel de dificultad ${DIFFICULTY_LABEL[key]}`}
+            title={`Dificultad: ${DIFFICULTY_LABEL[key]}`}
+        >
+            {heights.map((h, i) => (
+                <span
+                    key={i}
+                    aria-hidden="true"
+                    className="w-[3px] rounded-full transition-all"
+                    style={{
+                        height: `${Math.max(16, h)}%`,
+                        backgroundColor: BAR_COLORS[i],
+                        opacity: h <= 14 ? 0.25 : 0.95,
+                    }}
+                />
+            ))}
+        </div>
+    );
+};
+
 const isLaunchableUrl = (url: string) => /^https?:\/\//i.test(url);
 
 const difficultyRank = (d: string) => {
@@ -153,7 +207,7 @@ const CTFLobby = () => {
     const [difficulty, setDifficulty] = useState('');
     const [status, setStatus] = useState<StatusFilter>('ALL');
     const [sort, setSort] = useState<SortKey>('RECOMMENDED');
-    const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+    const [viewMode, setViewMode] = useState<'grid' | 'list'>('list');
 
     const [selectedChallenge, setSelectedChallenge] = useState<BackendChallenge | null>(null);
     const [showHints, setShowHints] = useState(false);
@@ -696,20 +750,6 @@ const CTFLobby = () => {
                                     >
                                         <button
                                             type="button"
-                                            aria-label="Vista en cuadrícula"
-                                            aria-pressed={viewMode === 'grid'}
-                                            onClick={() => setViewMode('grid')}
-                                            className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold transition-colors ${
-                                                viewMode === 'grid'
-                                                    ? 'bg-[#00ff41] text-black'
-                                                    : 'text-gray-400 hover:text-white'
-                                            }`}
-                                        >
-                                            <LayoutGrid className="w-3.5 h-3.5" />
-                                            <span className="hidden sm:inline">Cuadrícula</span>
-                                        </button>
-                                        <button
-                                            type="button"
                                             aria-label="Vista en lista"
                                             aria-pressed={viewMode === 'list'}
                                             onClick={() => setViewMode('list')}
@@ -721,6 +761,20 @@ const CTFLobby = () => {
                                         >
                                             <List className="w-3.5 h-3.5" />
                                             <span className="hidden sm:inline">Lista</span>
+                                        </button>
+                                        <button
+                                            type="button"
+                                            aria-label="Vista en cuadrícula"
+                                            aria-pressed={viewMode === 'grid'}
+                                            onClick={() => setViewMode('grid')}
+                                            className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold transition-colors ${
+                                                viewMode === 'grid'
+                                                    ? 'bg-[#00ff41] text-black'
+                                                    : 'text-gray-400 hover:text-white'
+                                            }`}
+                                        >
+                                            <LayoutGrid className="w-3.5 h-3.5" />
+                                            <span className="hidden sm:inline">Cuadrícula</span>
                                         </button>
                                     </div>
                                 </div>
@@ -814,14 +868,170 @@ const CTFLobby = () => {
                                     <FilterX className="w-4 h-4" /> Limpiar filtros
                                 </button>
                             </div>
-                        ) : (
+                        ) : viewMode === 'list' ? (
                             <div
-                                className={
-                                    viewMode === 'grid'
-                                        ? 'grid grid-cols-1 md:grid-cols-2 gap-5'
-                                        : 'flex flex-col gap-3.5'
-                                }
+                                aria-label="Listado de ejercicios"
+                                className="rounded-2xl border border-white/[0.08] bg-[#0b0f17]/95 overflow-hidden shadow-[0_20px_50px_rgba(0,0,0,0.55)]"
                             >
+                                {/* Table Header (HTB-inspired) */}
+                                <div className="hidden md:grid md:grid-cols-[minmax(0,2.2fr)_minmax(0,0.95fr)_minmax(0,1fr)_84px_92px_124px_118px] items-center gap-4 px-5 py-3.5 bg-white/[0.025] border-b border-white/[0.07] text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                                    <span>Ejercicio</span>
+                                    <span>Categoría</span>
+                                    <span>Dificultad</span>
+                                    <span>Puntos</span>
+                                    <span>Resueltos</span>
+                                    <span>Estado</span>
+                                    <span className="text-right">Acción</span>
+                                </div>
+
+                                <div className="divide-y divide-white/[0.06]">
+                                    {visibleChallenges.map((ch, idx) => {
+                                        const diff = diffStyle(ch.difficulty);
+                                        const cat = catStyle(ch.category);
+                                        const isLocalCli = Boolean(ch.repository && ch.path);
+                                        const diffKey = (ch.difficulty.toUpperCase() as Difficulty) in DIFFICULTY_LABEL
+                                            ? (ch.difficulty.toUpperCase() as Difficulty)
+                                            : 'EASY';
+
+                                        return (
+                                            <motion.article
+                                                key={ch.id || ch.slug}
+                                                initial={{ opacity: 0, y: 6 }}
+                                                animate={{ opacity: 1, y: 0 }}
+                                                transition={{ delay: Math.min(idx, 10) * 0.025 }}
+                                                onClick={() => openChallenge(ch)}
+                                                className={`group grid grid-cols-1 md:grid-cols-[minmax(0,2.2fr)_minmax(0,0.95fr)_minmax(0,1fr)_84px_92px_124px_118px] items-center gap-3.5 md:gap-4 px-5 py-4 transition-colors cursor-pointer ${
+                                                    ch.is_solved
+                                                        ? 'bg-emerald-500/[0.03] hover:bg-emerald-500/[0.06]'
+                                                        : 'hover:bg-white/[0.03]'
+                                                }`}
+                                            >
+                                                {/* Col 1: Emblem + Challenge Name + Subtext */}
+                                                <div className="flex items-center gap-3.5 min-w-0">
+                                                    <div
+                                                        className="w-10 h-10 rounded-full flex items-center justify-center shrink-0 bg-[#111827] border-2 shadow-inner"
+                                                        style={{
+                                                            borderColor: diff.color,
+                                                            color: cat.color,
+                                                            boxShadow: `0 0 12px ${diff.color}22`,
+                                                        }}
+                                                        aria-hidden="true"
+                                                    >
+                                                        {cat.icon}
+                                                    </div>
+                                                    <div className="min-w-0">
+                                                        <div className="flex items-center gap-2 min-w-0">
+                                                            <h3 className="text-sm font-bold text-slate-100 group-hover:text-white truncate transition-colors">
+                                                                {ch.title}
+                                                            </h3>
+                                                            {isLocalCli && (
+                                                                <span
+                                                                    title="Reto local con EclipSec CLI"
+                                                                    className="inline-flex items-center text-slate-400 shrink-0"
+                                                                >
+                                                                    <Terminal className="w-3.5 h-3.5" />
+                                                                </span>
+                                                            )}
+                                                        </div>
+                                                        <div className="text-xs text-slate-400 flex items-center gap-1.5 mt-0.5">
+                                                            <span style={{ color: diff.color }}>
+                                                                {DIFFICULTY_LABEL[diffKey]}
+                                                            </span>
+                                                            <span aria-hidden="true">·</span>
+                                                            <span>{isLocalCli ? 'Local CLI' : 'Web Lab'}</span>
+                                                        </div>
+                                                    </div>
+                                                </div>
+
+                                                {/* Col 2: Category */}
+                                                <div className="flex items-center md:block">
+                                                    <span className="md:hidden text-[10px] uppercase tracking-wider text-slate-500 mr-2">
+                                                        Categoría:
+                                                    </span>
+                                                    <span
+                                                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border text-[11px] font-bold uppercase tracking-wider"
+                                                        style={{
+                                                            borderColor: `${cat.color}45`,
+                                                            backgroundColor: `${cat.color}14`,
+                                                            color: cat.color,
+                                                        }}
+                                                    >
+                                                        {cat.icon}
+                                                        {ch.category}
+                                                    </span>
+                                                </div>
+
+                                                {/* Col 3: HTB-style Difficulty Bars */}
+                                                <div className="flex items-center gap-2.5">
+                                                    <span className="md:hidden text-[10px] uppercase tracking-wider text-slate-500">
+                                                        Dificultad:
+                                                    </span>
+                                                    <DifficultyBars difficulty={ch.difficulty} />
+                                                </div>
+
+                                                {/* Col 4: Points */}
+                                                <div className="flex items-center gap-1.5 text-sm font-bold text-slate-100 tabular-nums">
+                                                    <span className="md:hidden text-[10px] font-normal uppercase tracking-wider text-slate-500">
+                                                        Puntos:
+                                                    </span>
+                                                    <span>+{ch.points}</span>
+                                                    <span className="text-[10px] font-semibold text-slate-400">
+                                                        PTS
+                                                    </span>
+                                                </div>
+
+                                                {/* Col 5: Solves Count */}
+                                                <div
+                                                    className="flex items-center gap-1.5 text-sm font-medium text-slate-300 tabular-nums"
+                                                    title="Cantidad de jugadores que resolvieron este ejercicio"
+                                                >
+                                                    <Users className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                                                    <span>{ch.solves_count || 0}</span>
+                                                    <span className="md:hidden text-xs text-slate-500">
+                                                        resueltos
+                                                    </span>
+                                                </div>
+
+                                                {/* Col 6: Status Badge */}
+                                                <div>
+                                                    {ch.is_solved ? (
+                                                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-bold uppercase tracking-wider bg-emerald-500/15 border border-emerald-500/35 text-emerald-400">
+                                                            <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                                                            Resuelto
+                                                        </span>
+                                                    ) : (
+                                                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-bold uppercase tracking-wider bg-blue-500/10 border border-blue-400/25 text-blue-300">
+                                                            <span className="w-1.5 h-1.5 rounded-full bg-blue-400" />
+                                                            Pendiente
+                                                        </span>
+                                                    )}
+                                                </div>
+
+                                                {/* Col 7: Action Button */}
+                                                <div className="flex md:justify-end">
+                                                    <button
+                                                        type="button"
+                                                        onClick={(e) => {
+                                                            e.stopPropagation();
+                                                            openChallenge(ch);
+                                                        }}
+                                                        className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap ${
+                                                            ch.is_solved
+                                                                ? 'bg-emerald-500/10 border border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/20'
+                                                                : 'bg-[#00ff41]/15 border border-[#00ff41]/50 text-[#00ff41] hover:bg-[#00ff41] hover:text-black'
+                                                        }`}
+                                                    >
+                                                        {ch.is_solved ? 'Ver reto' : 'Lanzar reto'}
+                                                        <ChevronRight className="w-3.5 h-3.5" />
+                                                    </button>
+                                                </div>
+                                            </motion.article>
+                                        );
+                                    })}
+                                </div>
+                            </div>
+                        ) : (
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                                 {visibleChallenges.map((ch, idx) => {
                                     const diff = diffStyle(ch.difficulty);
                                     const cat = catStyle(ch.category);
@@ -834,11 +1044,7 @@ const CTFLobby = () => {
                                             initial={{ opacity: 0, y: 12 }}
                                             animate={{ opacity: 1, y: 0 }}
                                             transition={{ delay: Math.min(idx, 8) * 0.03 }}
-                                            className={`group border rounded-2xl p-5 bg-[#0a0a0a]/90 backdrop-blur relative overflow-hidden transition-all duration-300 hover:-translate-y-0.5 ${
-                                                viewMode === 'list'
-                                                    ? 'flex flex-col md:flex-row md:items-center justify-between gap-4'
-                                                    : 'flex flex-col justify-between'
-                                            } ${
+                                            className={`group border rounded-2xl p-5 bg-[#0a0a0a]/90 backdrop-blur relative overflow-hidden transition-all duration-300 hover:-translate-y-0.5 flex flex-col justify-between ${
                                                 ch.is_solved
                                                     ? 'border-[#00ff41] shadow-[0_0_20px_rgba(0,255,65,0.15)]'
                                                     : 'border-[#00ff41]/20 hover:border-[#00ff41]/60 shadow-lg'
@@ -853,7 +1059,7 @@ const CTFLobby = () => {
                                                 }}
                                             />
 
-                                            <div className={viewMode === 'list' ? 'flex-1 min-w-0' : ''}>
+                                            <div>
                                                 <div className="flex items-center justify-between gap-2 mb-3">
                                                     <div className="flex items-center gap-2 flex-wrap">
                                                         <span className="font-mono text-[11px] font-bold px-2 py-0.5 rounded bg-black border border-[#00ff41]/25 text-gray-400">
@@ -890,7 +1096,7 @@ const CTFLobby = () => {
                                                     </span>
                                                 </div>
 
-                                                <div className={viewMode === 'list' ? '' : 'mb-4'}>
+                                                <div className="mb-4">
                                                     <h3 className="text-base font-bold text-white mb-1.5 line-clamp-1 flex items-center gap-2 group-hover:text-[#00ff41] transition-colors">
                                                         {ch.is_solved && (
                                                             <CheckCircle2
@@ -906,13 +1112,7 @@ const CTFLobby = () => {
                                                 </div>
                                             </div>
 
-                                            <div
-                                                className={
-                                                    viewMode === 'list'
-                                                        ? 'flex items-center justify-between md:justify-end gap-5 pt-3 md:pt-0 border-t md:border-t-0 md:border-l border-[#00ff41]/10 md:pl-5 shrink-0'
-                                                        : 'pt-3 border-t border-[#00ff41]/10 flex items-center justify-between gap-3'
-                                                }
-                                            >
+                                            <div className="pt-3 border-t border-[#00ff41]/10 flex items-center justify-between gap-3">
                                                 <div className="flex items-center gap-4">
                                                     <div>
                                                         <div className="text-[10px] text-gray-400 uppercase tracking-widest">
