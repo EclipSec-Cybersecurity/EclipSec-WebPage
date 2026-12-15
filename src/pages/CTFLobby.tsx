@@ -41,6 +41,7 @@ import { isLoggedIn, type CtfUser } from '../services/auth';
 import { CategorySidebarFilter } from '../components/ctf/CategorySidebarFilter';
 import { RecentChallengesScoreboard } from '../components/ctf/RecentChallengesScoreboard';
 import { CTFEventsSection } from '../components/ctf/CTFEventsSection';
+import { FeaturedChallengeShelves } from '../components/ctf/FeaturedChallengeShelves';
 
 type Difficulty = BackendChallenge['difficulty'];
 type StatusFilter = 'ALL' | 'PENDING' | 'SOLVED';
@@ -700,28 +701,28 @@ const CTFLobby = () => {
                     </motion.section>
                 </div>
 
-                {/* ── Section Switcher: Ejercicios Libres vs Eventos CTF ── */}
-                <div
-                    role="tablist"
-                    aria-label="Secciones de la arena"
-                    className="flex flex-wrap items-center justify-between gap-3 border-b border-[#00ff41]/20 pb-3"
-                >
-                    <div className="flex flex-wrap items-center gap-2.5">
+                {/* ── Section Switcher: Ejercicios Libres vs Eventos CTF (centered & prominent) ── */}
+                <div className="flex justify-center pt-1 pb-2">
+                    <div
+                        role="tablist"
+                        aria-label="Secciones de la arena"
+                        className="w-full sm:w-auto flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 p-2 rounded-2xl bg-[#0a0d14]/95 border border-[#00ff41]/25 shadow-[0_12px_35px_rgba(0,0,0,0.45)]"
+                    >
                         <button
                             type="button"
                             role="tab"
                             aria-selected={activeSection === 'challenges'}
                             onClick={() => setActiveSection('challenges')}
-                            className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-black uppercase tracking-wider transition-all ${
+                            className={`inline-flex items-center justify-center gap-2.5 px-6 sm:px-8 py-3.5 rounded-xl text-sm font-black uppercase tracking-wider transition-all ${
                                 activeSection === 'challenges'
-                                    ? 'bg-[#00ff41] text-black shadow-[0_0_20px_rgba(0,255,65,0.28)]'
-                                    : 'bg-[#0a0a0a] border border-[#00ff41]/25 text-gray-300 hover:border-[#00ff41]/60 hover:text-white'
+                                    ? 'bg-[#00ff41] text-black shadow-[0_0_24px_rgba(0,255,65,0.32)]'
+                                    : 'bg-black/70 border border-[#00ff41]/25 text-gray-300 hover:border-[#00ff41]/60 hover:text-white'
                             }`}
                         >
-                            <Target className="w-4 h-4" />
+                            <Target className="w-4 h-4 shrink-0" />
                             <span>Ejercicios Libres</span>
                             <span
-                                className={`px-1.5 py-0.5 rounded text-[10px] ${
+                                className={`px-2 py-0.5 rounded-md text-xs font-black ${
                                     activeSection === 'challenges'
                                         ? 'bg-black/20 text-black'
                                         : 'bg-[#00ff41]/15 text-[#00ff41]'
@@ -736,16 +737,16 @@ const CTFLobby = () => {
                             role="tab"
                             aria-selected={activeSection === 'events'}
                             onClick={() => setActiveSection('events')}
-                            className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-black uppercase tracking-wider transition-all ${
+                            className={`inline-flex items-center justify-center gap-2.5 px-6 sm:px-8 py-3.5 rounded-xl text-sm font-black uppercase tracking-wider transition-all ${
                                 activeSection === 'events'
-                                    ? 'bg-[#00ff41] text-black shadow-[0_0_20px_rgba(0,255,65,0.28)]'
-                                    : 'bg-[#0a0a0a] border border-[#00ff41]/25 text-gray-300 hover:border-[#00ff41]/60 hover:text-white'
+                                    ? 'bg-[#00ff41] text-black shadow-[0_0_24px_rgba(0,255,65,0.32)]'
+                                    : 'bg-black/70 border border-[#00ff41]/25 text-gray-300 hover:border-[#00ff41]/60 hover:text-white'
                             }`}
                         >
-                            <Calendar className="w-4 h-4" />
+                            <Calendar className="w-4 h-4 shrink-0" />
                             <span>Eventos CTF</span>
                             <span
-                                className={`px-1.5 py-0.5 rounded text-[10px] ${
+                                className={`px-2 py-0.5 rounded-md text-xs font-black ${
                                     activeSection === 'events'
                                         ? 'bg-black/20 text-black'
                                         : 'bg-[#00ff41]/15 text-[#00ff41]'
@@ -755,7 +756,7 @@ const CTFLobby = () => {
                             </span>
                             {currentUser?.role === 'admin' && (
                                 <span
-                                    className={`px-1.5 py-0.5 rounded text-[9px] font-black uppercase ${
+                                    className={`px-2 py-0.5 rounded-md text-[10px] font-black uppercase ${
                                         activeSection === 'events'
                                             ? 'bg-black text-[#00ff41]'
                                             : 'bg-amber-500/20 text-amber-300 border border-amber-400/40'
@@ -776,8 +777,16 @@ const CTFLobby = () => {
                         onEventsLoaded={(evs) => setEventsCount(evs.length)}
                     />
                 ) : (
-                /* Main 3-Column Content Area */
-                <div className="flex flex-col xl:flex-row gap-6 items-start">
+                    <div className="space-y-8">
+                        {!loadError && challenges.length > 0 && (
+                            <FeaturedChallengeShelves
+                                challenges={challenges}
+                                onOpenChallenge={openChallenge}
+                            />
+                        )}
+
+                        {/* Main 3-Column Content Area */}
+                        <div className="flex flex-col xl:flex-row gap-6 items-start">
                     {/* Left Sidebar */}
                     <div className="hidden xl:block sticky top-6 w-64 shrink-0">
                         <CategorySidebarFilter
@@ -1246,6 +1255,7 @@ const CTFLobby = () => {
                         <RecentChallengesScoreboard />
                     </div>
                 </div>
+                    </div>
                 )}
             </div>
 

@@ -89,7 +89,9 @@ describe('CTFLobby page', () => {
   it('loads the real catalog (no longer hidden) and shows player progress over the full set', async () => {
     render(<CTFLobby />);
 
-    expect(await screen.findByText('SQLi Login Bypass')).toBeInTheDocument();
+    expect((await screen.findAllByText('SQLi Login Bypass')).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByRole('region', { name: /aprende con guía/i })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: /ponte a prueba/i })).toBeInTheDocument();
     expect(mocks.getChallenges).toHaveBeenCalledTimes(1);
 
     const progress = screen.getByRole('region', { name: /progreso del jugador/i });
@@ -99,7 +101,7 @@ describe('CTFLobby page', () => {
 
   it('sorts pending challenges first, easiest and cheapest first', async () => {
     render(<CTFLobby />);
-    await screen.findByText('SQLi Login Bypass');
+    await screen.findAllByText('SQLi Login Bypass');
 
     expect(cardTitles()).toEqual(['Caesar Salad', 'SQLi Login Bypass', 'Hidden in Plain Sight']);
   });
@@ -107,7 +109,7 @@ describe('CTFLobby page', () => {
   it('filters by status without refetching', async () => {
     const user = userEvent.setup();
     render(<CTFLobby />);
-    await screen.findByText('SQLi Login Bypass');
+    await screen.findAllByText('SQLi Login Bypass');
 
     await user.click(screen.getByRole('button', { name: 'Resueltos' }));
     expect(cardTitles()).toEqual(['Hidden in Plain Sight']);
@@ -121,7 +123,7 @@ describe('CTFLobby page', () => {
   it('matches category chips case-insensitively against lowercase backend categories', async () => {
     const user = userEvent.setup();
     render(<CTFLobby />);
-    await screen.findByText('SQLi Login Bypass');
+    await screen.findAllByText('SQLi Login Bypass');
 
     await user.click(screen.getByRole('button', { name: /crypto: 0 de 1 resueltos/i }));
     expect(cardTitles()).toEqual(['Caesar Salad']);
@@ -130,14 +132,14 @@ describe('CTFLobby page', () => {
   it('shows a filtered-empty state that is distinct from "no challenges", and can clear it', async () => {
     const user = userEvent.setup();
     render(<CTFLobby />);
-    await screen.findByText('SQLi Login Bypass');
+    await screen.findAllByText('SQLi Login Bypass');
 
     await user.type(screen.getByRole('textbox', { name: /buscar retos/i }), 'zzz-no-existe');
     expect(await screen.findByText(/ningún reto coincide con tus filtros/i)).toBeInTheDocument();
     expect(screen.queryByText(/aún no hay retos disponibles/i)).not.toBeInTheDocument();
 
     await user.click(screen.getAllByRole('button', { name: /limpiar filtros/i })[0]);
-    expect(await screen.findByText('SQLi Login Bypass')).toBeInTheDocument();
+    expect((await screen.findAllByText('SQLi Login Bypass')).length).toBeGreaterThanOrEqual(1);
   });
 
   it('shows the real empty state when the backend has no challenges', async () => {
@@ -156,7 +158,7 @@ describe('CTFLobby page', () => {
 
     await user.click(screen.getByRole('button', { name: /reintentar/i }));
     await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
-    expect(await screen.findByText('SQLi Login Bypass')).toBeInTheDocument();
+    expect((await screen.findAllByText('SQLi Login Bypass')).length).toBeGreaterThanOrEqual(1);
     expect(mocks.getChallenges).toHaveBeenCalledTimes(2);
   });
 
@@ -164,7 +166,7 @@ describe('CTFLobby page', () => {
     mocks.getAcademyState.mockRejectedValue(new Error('boom'));
     render(<CTFLobby />);
 
-    expect(await screen.findByText('SQLi Login Bypass')).toBeInTheDocument();
+    expect((await screen.findAllByText('SQLi Login Bypass')).length).toBeGreaterThanOrEqual(1);
   });
 
   it('opens the real lab in a new tab when the challenge has an absolute target_url', async () => {
@@ -173,7 +175,7 @@ describe('CTFLobby page', () => {
       make({ id: '9', slug: 'web-009', title: 'Lab Reto', target_url: 'https://ctf.example.com/web-009/' }),
     ]);
     render(<CTFLobby />);
-    await screen.findByText('Lab Reto');
+    await screen.findAllByText('Lab Reto');
 
     await user.click(screen.getByRole('button', { name: /lanzar reto/i }));
 
@@ -189,7 +191,7 @@ describe('CTFLobby page', () => {
       make({ id: '9', slug: 'web-009', title: 'Lab Reto', target_url: '/web-009/' }),
     ]);
     render(<CTFLobby />);
-    await screen.findByText('Lab Reto');
+    await screen.findAllByText('Lab Reto');
 
     await user.click(screen.getByRole('button', { name: /lanzar reto/i }));
 
@@ -204,7 +206,7 @@ describe('CTFLobby page', () => {
       make({ id: '9', slug: 'web-009', title: 'Lab Reto', target_url: 'javascript:alert(1)' }),
     ]);
     render(<CTFLobby />);
-    await screen.findByText('Lab Reto');
+    await screen.findAllByText('Lab Reto');
 
     await user.click(screen.getByRole('button', { name: /lanzar reto/i }));
 
@@ -221,7 +223,7 @@ describe('CTFLobby page', () => {
   it('renders official EclipSec and UCN logos in the header and switches grid/list view', async () => {
     const user = userEvent.setup();
     render(<CTFLobby />);
-    await screen.findByText('SQLi Login Bypass');
+    await screen.findAllByText('SQLi Login Bypass');
 
     expect(screen.getByAltText('Logo EclipSec')).toHaveAttribute('src', '/images/EclipSecLogo.png');
     expect(screen.getByAltText('Logo Academia de Ciberseguridad UCN')).toHaveAttribute(
@@ -296,7 +298,7 @@ describe('CTFLobby page', () => {
     });
 
     render(<CTFLobby />);
-    await screen.findByText('SQLi Login Bypass');
+    await screen.findAllByText('SQLi Login Bypass');
 
     await user.click(screen.getByRole('tab', { name: /eventos ctf/i }));
 
@@ -345,7 +347,7 @@ describe('CTFLobby page', () => {
     ]);
 
     render(<CTFLobby />);
-    await screen.findByText('SQLi Login Bypass');
+    await screen.findAllByText('SQLi Login Bypass');
 
     await user.click(screen.getByRole('tab', { name: /eventos ctf/i }));
 
@@ -393,7 +395,7 @@ describe('CTFLobby page', () => {
     });
 
     render(<CTFLobby />);
-    await screen.findByText('Fácil Web');
+    await screen.findAllByText('Fácil Web');
     await user.click(screen.getByRole('tab', { name: /eventos ctf/i }));
 
     await user.click(await screen.findByRole('button', { name: /crear evento ctf/i }));
