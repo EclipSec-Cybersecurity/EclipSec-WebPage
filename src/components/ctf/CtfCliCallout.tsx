@@ -1,6 +1,11 @@
 import { useState } from 'react';
 import { Check, Copy, Download, Link2, Terminal } from 'lucide-react';
-import { CLI_INSTALLERS, downloadCliLinkFile } from '../../lib/cliLink';
+import {
+  CLI_INSTALLERS,
+  downloadCliInstaller,
+  downloadCliLinkFile,
+  type InstallerPlatform,
+} from '../../lib/cliLink';
 import { isLoggedIn } from '../../services/auth';
 
 export interface CtfCliCalloutProps {
@@ -72,6 +77,13 @@ export function CtfCliCallout({ challengeId }: CtfCliCalloutProps) {
         <a
           href={CLI_INSTALLERS.windowsBat}
           download
+          onClick={(e) => {
+            if (!loggedIn) return;
+            e.preventDefault();
+            void downloadCliInstaller('windows' as InstallerPlatform, { challengeId }).then((mode) => {
+              if (mode === 'generic') window.location.assign(CLI_INSTALLERS.windowsBat);
+            });
+          }}
           className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border border-[#00ff41]/35 bg-black text-[#00ff41] hover:bg-[#00ff41]/15"
         >
           <Download className="w-3.5 h-3.5" /> Windows (.bat)
@@ -79,6 +91,13 @@ export function CtfCliCallout({ challengeId }: CtfCliCalloutProps) {
         <a
           href={CLI_INSTALLERS.linuxSh}
           download
+          onClick={(e) => {
+            if (!loggedIn) return;
+            e.preventDefault();
+            void downloadCliInstaller('linux' as InstallerPlatform, { challengeId }).then((mode) => {
+              if (mode === 'generic') window.location.assign(CLI_INSTALLERS.linuxSh);
+            });
+          }}
           className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border border-[#00ff41]/35 bg-black text-[#00ff41] hover:bg-[#00ff41]/15"
         >
           <Download className="w-3.5 h-3.5" /> Linux (.sh)

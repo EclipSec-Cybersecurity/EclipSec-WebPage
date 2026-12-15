@@ -33,7 +33,12 @@ import {
 } from 'lucide-react';
 import { NAV_ROUTES } from '../config/site';
 import { getAcademyState, logoutAcademy } from '../lib/ctfAcademy';
-import { CLI_INSTALLERS, downloadCliLinkFile } from '../lib/cliLink';
+import {
+    CLI_INSTALLERS,
+    downloadCliInstaller,
+    downloadCliLinkFile,
+    type InstallerPlatform,
+} from '../lib/cliLink';
 import { getChallenges, type BackendChallenge } from '../services/challenges';
 import { getEvents } from '../services/events';
 import { isLoggedIn, type CtfUser } from '../services/auth';
@@ -321,6 +326,23 @@ const CTFLobby = () => {
         setCategory('');
         setDifficulty('');
         setStatus('ALL');
+    };
+
+    const handleInstallerDownload = async (
+        e: React.MouseEvent<HTMLAnchorElement>,
+        platform: InstallerPlatform
+    ) => {
+        e.preventDefault();
+        const mode = await downloadCliInstaller(platform);
+        if (mode === 'authenticated') {
+            setLinkFeedback(
+                `Instalador ${platform === 'windows' ? 'Windows (.bat)' : 'Linux (.sh)'} descargado con tu cuenta vinculada automáticamente. Al ejecutarlo quedará autenticado.`
+            );
+        } else {
+            window.location.assign(
+                platform === 'windows' ? CLI_INSTALLERS.windowsBat : CLI_INSTALLERS.linuxSh
+            );
+        }
     };
 
     const handleLinkCli = (challengeId?: string) => {
@@ -669,6 +691,7 @@ const CTFLobby = () => {
                             <a
                                 href={CLI_INSTALLERS.windowsBat}
                                 download
+                                onClick={(e) => void handleInstallerDownload(e, 'windows')}
                                 className="inline-flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-xs font-bold bg-black border border-[#00ff41]/35 text-[#00ff41] hover:bg-[#00ff41]/15 transition-colors"
                             >
                                 <Download className="w-3.5 h-3.5" /> Windows (.bat)
@@ -676,6 +699,7 @@ const CTFLobby = () => {
                             <a
                                 href={CLI_INSTALLERS.linuxSh}
                                 download
+                                onClick={(e) => void handleInstallerDownload(e, 'linux')}
                                 className="inline-flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-xs font-bold bg-black border border-[#00ff41]/35 text-[#00ff41] hover:bg-[#00ff41]/15 transition-colors"
                             >
                                 <Download className="w-3.5 h-3.5" /> Linux (.sh)

@@ -34,7 +34,11 @@ import {
     getCountryFlag,
     formatDate,
 } from '../lib/ctfAcademy';
-import { CLI_INSTALLERS, downloadCliLinkFile } from '../lib/cliLink';
+import {
+    CLI_INSTALLERS,
+    downloadCliInstaller,
+    downloadCliLinkFile,
+} from '../lib/cliLink';
 import {
     isLoggedIn,
     getUserProfile,
@@ -1449,6 +1453,14 @@ const CTFProfile = () => {
                                 <a
                                     href={CLI_INSTALLERS.windowsBat}
                                     download
+                                    onClick={(e) => {
+                                        e.preventDefault();
+                                        void downloadCliInstaller('windows').then((mode) => {
+                                            if (mode === 'generic') {
+                                                window.location.assign(CLI_INSTALLERS.windowsBat);
+                                            }
+                                        });
+                                    }}
                                     className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold bg-black border border-[#00ff41]/40 text-[#00ff41] hover:bg-[#00ff41]/15"
                                 >
                                     <Download className="w-4 h-4" /> Instalador Windows (.bat)
@@ -1456,6 +1468,14 @@ const CTFProfile = () => {
                                 <a
                                     href={CLI_INSTALLERS.linuxSh}
                                     download
+                                    onClick={(e) => {
+                                        e.preventDefault();
+                                        void downloadCliInstaller('linux').then((mode) => {
+                                            if (mode === 'generic') {
+                                                window.location.assign(CLI_INSTALLERS.linuxSh);
+                                            }
+                                        });
+                                    }}
                                     className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold bg-black border border-[#00ff41]/40 text-[#00ff41] hover:bg-[#00ff41]/15"
                                 >
                                     <Download className="w-4 h-4" /> Instalador Linux (.sh)
