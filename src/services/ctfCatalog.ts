@@ -14,6 +14,7 @@ export const CHALLENGES_ENDPOINT = '/api/v1/challenges';
  */
 export interface CtfCatalogChallenge {
   id: string;
+  slug?: string;
   name: string;
   description?: string;
   category?: string;
@@ -41,11 +42,13 @@ export function normalizeChallenge(raw: unknown): CtfCatalogChallenge | null {
   const record = raw as Record<string, unknown>;
 
   const id = firstString(record.id, record.challenge_id, record.slug);
+  const slug = optionalString(record.slug);
   const name = firstString(record.name, record.title);
   if (!id || !name) return null;
 
   return {
     id,
+    slug,
     name,
     description: optionalString(record.description),
     category: optionalString(record.category),
@@ -77,7 +80,10 @@ export async function getChallenge(challengeId: string): Promise<CtfCatalogChall
   // `unwrapItem` may have picked an entry out of a list, and a backend could
   // ignore the path id altogether. Fail loudly instead of rendering a different
   // challenge under the requested URL.
-  if (challenge.id.toLowerCase() !== challengeId.toLowerCase()) {
+  const requested = challengeId.toLowerCase();
+  const matchesId = challenge.id.toLowerCase() === requested;
+  const matchesSlug = challenge.slug?.toLowerCase() === requested;
+  if (!matchesId && !matchesSlug) {
     throw new Error(
       `El servidor devolvió el challenge "${challenge.id}" en lugar de "${challengeId}"`
     );

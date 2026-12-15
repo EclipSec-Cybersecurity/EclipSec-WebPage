@@ -19,7 +19,6 @@ import {
     LayoutGrid,
     List,
     Users,
-    Lightbulb,
     RefreshCw,
     FilterX,
     Target,
@@ -42,6 +41,7 @@ import { CategorySidebarFilter } from '../components/ctf/CategorySidebarFilter';
 import { RecentChallengesScoreboard } from '../components/ctf/RecentChallengesScoreboard';
 import { CTFEventsSection } from '../components/ctf/CTFEventsSection';
 import { FeaturedChallengeShelves } from '../components/ctf/FeaturedChallengeShelves';
+import { ChallengeLearningPanel } from '../components/ctf/ChallengeLearningPanel';
 
 type Difficulty = BackendChallenge['difficulty'];
 type StatusFilter = 'ALL' | 'PENDING' | 'SOLVED';
@@ -216,7 +216,6 @@ const CTFLobby = () => {
     const [eventsCount, setEventsCount] = useState<number>(0);
 
     const [selectedChallenge, setSelectedChallenge] = useState<BackendChallenge | null>(null);
-    const [showHints, setShowHints] = useState(false);
     const [copiedCmd, setCopiedCmd] = useState(false);
     const [linkFeedback, setLinkFeedback] = useState('');
 
@@ -313,7 +312,6 @@ const CTFLobby = () => {
     };
 
     const openChallenge = (ch: BackendChallenge) => {
-        setShowHints(false);
         setCopiedCmd(false);
         setSelectedChallenge(ch);
     };
@@ -1300,22 +1298,10 @@ const CTFLobby = () => {
                                 {selectedChallenge.description}
                             </div>
 
-                            {selectedChallenge.hints && (
-                                <div className="mb-4">
-                                    <button
-                                        onClick={() => setShowHints((v) => !v)}
-                                        className="inline-flex items-center gap-1.5 text-xs text-yellow-400 hover:text-yellow-300 font-bold"
-                                    >
-                                        <Lightbulb className="w-3.5 h-3.5" />
-                                        {showHints ? 'Ocultar pista' : 'Ver pista'}
-                                    </button>
-                                    {showHints && (
-                                        <p className="mt-2 text-xs text-yellow-200/90 bg-yellow-500/5 border border-yellow-500/30 rounded-xl p-3 leading-relaxed">
-                                            {selectedChallenge.hints}
-                                        </p>
-                                    )}
-                                </div>
-                            )}
+                            <ChallengeLearningPanel
+                                key={selectedChallenge.id || selectedChallenge.slug}
+                                challenge={selectedChallenge}
+                            />
 
                             <div className="flex items-center justify-between mb-5 text-xs text-gray-400">
                                 <span>
@@ -1409,7 +1395,7 @@ const CTFLobby = () => {
                                     Cerrar
                                 </button>
                                 <Link
-                                    to={`/ctf/challenge/${selectedChallenge.id || selectedChallenge.slug}`}
+                                    to={`/ctf/challenges/${selectedChallenge.slug || selectedChallenge.id}`}
                                     className="px-4 py-2 bg-[#00ff41] text-black font-bold rounded-xl text-xs hover:bg-[#00ff41]/80 shadow-[0_0_15px_rgba(0,255,65,0.3)] inline-flex items-center gap-1"
                                 >
                                     Abrir laboratorio CTF <ChevronRight className="w-4 h-4" />

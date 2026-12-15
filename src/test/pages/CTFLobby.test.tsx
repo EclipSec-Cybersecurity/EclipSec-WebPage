@@ -429,4 +429,43 @@ describe('CTFLobby page', () => {
       )
     );
   });
+
+  it('unlocks progressive tiered hints step-by-step and displays post-solve remediation', async () => {
+    const user = userEvent.setup();
+    mocks.getChallenges.mockResolvedValue([
+      make({
+        id: 'ch-guide',
+        slug: 'web-sqli-001',
+        title: 'Login Bypass',
+        is_solved: true,
+        cwe: 'CWE-89',
+        owasp_category: 'A03:2021 — Injection',
+        tiered_hints: [
+          { level: 1, title: 'Dónde observar', content: 'Revisa el formulario de acceso.' },
+          { level: 2, title: 'Concepto técnico', content: 'Consultas parametrizadas.' },
+        ],
+        remediation: {
+          summary: 'Concatenación directa de entrada en SQL.',
+          secure_fix: 'Usar prepared statements.',
+        },
+      }),
+    ]);
+
+    render(<CTFLobby />);
+    await screen.findAllByText('Login Bypass');
+
+    await user.click(screen.getByRole('button', { name: /ver reto/i }));
+    const dialog = screen.getByRole('dialog', { name: /login bypass/i });
+
+    expect(within(dialog).getByText('CWE-89')).toBeInTheDocument();
+    expect(within(dialog).getByText(/análisis y remediación defensiva/i)).toBeInTheDocument();
+    expect(within(dialog).getByText(/usar prepared statements/i)).toBeInTheDocument();
+
+    expect(within(dialog).queryByText(/revisa el formulario de acceso/i)).not.toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: /desbloquear nivel 1/i }));
+    expect(within(dialog).getByText(/revisa el formulario de acceso/i)).toBeInTheDocument();
+
+    await user.click(within(dialog).getByRole('button', { name: /desbloquear nivel 2/i }));
+    expect(within(dialog).getByText(/consultas parametrizadas/i)).toBeInTheDocument();
+  });
 });

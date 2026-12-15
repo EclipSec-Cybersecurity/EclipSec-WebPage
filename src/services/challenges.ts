@@ -1,5 +1,18 @@
 import { apiRequest } from '../lib/api';
 
+export interface TieredHint {
+  level: number;
+  title: string;
+  content: string;
+  reference_url?: string | null;
+}
+
+export interface ChallengeRemediation {
+  summary: string;
+  secure_fix: string;
+  reference_url?: string | null;
+}
+
 export interface BackendChallenge {
   id: string;
   slug: string;
@@ -15,6 +28,10 @@ export interface BackendChallenge {
   path?: string;
   solves_count: number;
   is_solved: boolean; // Indicates whether current user has solved it (when authenticated)
+  cwe?: string | null;
+  owasp_category?: string | null;
+  tiered_hints?: TieredHint[];
+  remediation?: ChallengeRemediation | null;
 }
 
 export interface FlagSubmitResult {

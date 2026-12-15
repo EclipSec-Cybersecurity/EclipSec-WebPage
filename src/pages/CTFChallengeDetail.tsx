@@ -95,7 +95,7 @@ const CTFChallengeDetail = () => {
             )}
           </div>
 
-          <CtfCliCallout challengeId={challenge.id} />
+          <CtfCliCallout challengeId={challenge.slug || challenge.id} />
         </div>
       )}
     </CtfPageShell>
