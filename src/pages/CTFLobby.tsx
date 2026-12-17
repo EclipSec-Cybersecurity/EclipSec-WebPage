@@ -32,7 +32,7 @@ import {
     Calendar,
     Sparkles,
 } from 'lucide-react';
-import { NAV_ROUTES, SITE_CONFIG } from '../config/site';
+import { NAV_ROUTES } from '../config/site';
 import { getAcademyState, logoutAcademy } from '../lib/ctfAcademy';
 import {
     CLI_INSTALLERS,
@@ -48,6 +48,7 @@ import { RecentChallengesScoreboard } from '../components/ctf/RecentChallengesSc
 import { CTFEventsSection } from '../components/ctf/CTFEventsSection';
 import { FeaturedChallengeShelves } from '../components/ctf/FeaturedChallengeShelves';
 import { ChallengeLearningPanel } from '../components/ctf/ChallengeLearningPanel';
+import { MentorChatDrawer } from '../components/ctf/MentorChatDrawer';
 
 type Difficulty = BackendChallenge['difficulty'];
 type StatusFilter = 'ALL' | 'PENDING' | 'SOLVED';
@@ -222,6 +223,8 @@ const CTFLobby = () => {
     const [eventsCount, setEventsCount] = useState<number>(0);
 
     const [selectedChallenge, setSelectedChallenge] = useState<BackendChallenge | null>(null);
+    const [mentorOpen, setMentorOpen] = useState(false);
+    const [mentorChallenge, setMentorChallenge] = useState<BackendChallenge | null>(null);
     const [copiedCmd, setCopiedCmd] = useState(false);
     const [linkFeedback, setLinkFeedback] = useState('');
 
@@ -511,14 +514,16 @@ const CTFLobby = () => {
                             <Trophy className="w-3.5 h-3.5" /> Ranking
                         </Link>
 
-                        <a
-                            href={SITE_CONFIG.ctfMentorUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setMentorChallenge(null);
+                                setMentorOpen(true);
+                            }}
                             className="flex items-center gap-1.5 px-3 py-1.5 border border-sky-400/45 bg-sky-500/10 rounded-lg text-xs font-bold text-sky-300 hover:bg-sky-500/20 transition-all"
                         >
                             <Sparkles className="w-3.5 h-3.5" /> Mentor IA
-                        </a>
+                        </button>
 
                         {currentUser && (
                             <>
@@ -1335,6 +1340,11 @@ const CTFLobby = () => {
                             <ChallengeLearningPanel
                                 key={selectedChallenge.id || selectedChallenge.slug}
                                 challenge={selectedChallenge}
+                                onOpenMentor={(ch) => {
+                                    setSelectedChallenge(null);
+                                    setMentorChallenge(ch);
+                                    setMentorOpen(true);
+                                }}
                             />
 
                             <div className="flex items-center justify-between mb-5 text-xs text-gray-400">
@@ -1439,6 +1449,12 @@ const CTFLobby = () => {
                     </div>
                 )}
             </AnimatePresence>
+
+            <MentorChatDrawer
+                open={mentorOpen}
+                challenge={mentorChallenge}
+                onClose={() => setMentorOpen(false)}
+            />
         </div>
     );
 };

@@ -168,6 +168,12 @@ function createRoutedFetchMock() {
         scoreboard: [{ rank: 1, user_id: MOCK_USER.id, username: MOCK_USER.username, score: 100, solved_count: 1 }],
       });
     }
+    if (url.includes('/api/v1/mentor/chat') && method === 'POST') {
+      return jsonResp({
+        reply: '[Reto: Login Bypass | Nivel de pista: 1/4]\nInspecciona cómo valida las credenciales el formulario.',
+        model: 'gemini-3.5-flash-lite',
+      });
+    }
     if (url.includes('/api/v1/events')) {
       return jsonResp([{ ...MOCK_EVENTS[0], is_registered: joined }]);
     }
@@ -250,37 +256,37 @@ describe('CTF Academy E2E navigation, challenge redirects & event flow', () => {
 
     renderCtfApp(['/ctf/lobby']);
 
-    // 1. Shelves + HTB list + Mentor IA header link render
+    // 1. Shelves + HTB list + Mentor IA header button render
     expect(await screen.findByRole('region', { name: /aprende con guía/i })).toBeInTheDocument();
     expect(screen.getByRole('region', { name: /ponte a prueba/i })).toBeInTheDocument();
-    const headerMentorLink = screen.getByRole('link', { name: /mentor ia/i });
-    expect(headerMentorLink).toHaveAttribute(
-      'href',
-      'https://gemini.google.com/customize/skills/d/10yWR81Fs3r7XwvxjuzA3z4e8hopYRbP_?usp=sharing'
-    );
-    expect(headerMentorLink).toHaveAttribute('target', '_blank');
-    expect(headerMentorLink).toHaveAttribute('rel', 'noopener noreferrer');
+    expect(screen.getByRole('button', { name: /mentor ia/i })).toBeInTheDocument();
 
-    // 2. Open challenge from shelf -> inspect CLI launch, progressive hints & Mentor IA link
+    // 2. Open challenge from shelf -> inspect CLI launch, progressive hints & embedded Mentor IA chat
     const shelf = screen.getByRole('region', { name: /aprende con guía/i });
     await user.click(within(shelf).getByText('Login Bypass'));
 
     const dialog = screen.getByRole('dialog', { name: /login bypass/i });
     expect(within(dialog).getByText(/eclipsec challenge start web-sqli-001/i)).toBeInTheDocument();
     expect(within(dialog).getByText('CWE-89')).toBeInTheDocument();
-    const modalMentorLink = within(dialog).getByRole('link', { name: /abrir mentor ia/i });
-    expect(modalMentorLink).toHaveAttribute(
-      'href',
-      'https://gemini.google.com/customize/skills/d/10yWR81Fs3r7XwvxjuzA3z4e8hopYRbP_?usp=sharing'
-    );
-    expect(modalMentorLink).toHaveAttribute('target', '_blank');
     await user.click(within(dialog).getByRole('button', { name: /desbloquear nivel 1/i }));
     expect(within(dialog).getByText(/revisa el login/i)).toBeInTheDocument();
     expect(within(dialog).getByRole('link', { name: /abrir laboratorio ctf/i })).toHaveAttribute(
       'href',
       '/ctf/challenges/web-sqli-001'
     );
-    await user.click(within(dialog).getAllByRole('button', { name: /cerrar/i })[0]);
+
+    await user.click(within(dialog).getByRole('button', { name: /abrir mentor ia/i }));
+    const mentorDialog = screen.getByRole('dialog', { name: /mentor ia eclipsec/i });
+    expect(within(mentorDialog).getByText(/reto activo: login bypass/i)).toBeInTheDocument();
+    await user.type(
+      within(mentorDialog).getByLabelText(/mensaje para mentor ia/i),
+      'Probé enviar admin en el login'
+    );
+    await user.click(within(mentorDialog).getByRole('button', { name: /enviar/i }));
+    expect(
+      await within(mentorDialog).findByText(/inspecciona cómo valida las credenciales/i)
+    ).toBeInTheDocument();
+    await user.click(within(mentorDialog).getByRole('button', { name: /cerrar mentor ia/i }));
 
     // 3. Switch to Eventos CTF -> join private event with 6-char code -> enter event arena
     await user.click(screen.getByRole('tab', { name: /eventos ctf/i }));
