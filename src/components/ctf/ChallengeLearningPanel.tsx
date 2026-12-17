@@ -6,7 +6,11 @@ import {
     ExternalLink,
     BookOpen,
     ChevronDown,
+    Sparkles,
+    Copy,
+    Check,
 } from 'lucide-react';
+import { SITE_CONFIG } from '../../config/site';
 import type { BackendChallenge } from '../../services/challenges';
 
 interface ChallengeLearningPanelProps {
@@ -18,9 +22,21 @@ export const ChallengeLearningPanel: React.FC<ChallengeLearningPanelProps> = ({
 }) => {
     const [unlockedLevel, setUnlockedLevel] = useState(0);
     const [showLegacyHint, setShowLegacyHint] = useState(false);
+    const [copiedPrompt, setCopiedPrompt] = useState(false);
 
     const tiered = challenge.tiered_hints ?? [];
     const hasTiered = tiered.length > 0;
+
+    const handleCopyMentorPrompt = async () => {
+        const promptText = `Hola Mentor, estoy trabajando en el reto "${challenge.title}" (${challenge.slug}) y hasta ahora probé: `;
+        try {
+            await navigator.clipboard.writeText(promptText);
+            setCopiedPrompt(true);
+            setTimeout(() => setCopiedPrompt(false), 1800);
+        } catch {
+            /* ignore clipboard errors */
+        }
+    };
 
     return (
         <div className="space-y-3 mb-4">
@@ -111,6 +127,46 @@ export const ChallengeLearningPanel: React.FC<ChallengeLearningPanelProps> = ({
                     </div>
                 )
             )}
+
+            {/* Gemini Gem AI Mentor Assistance Card */}
+            <div className="rounded-xl border border-sky-500/30 bg-sky-500/[0.05] p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="space-y-0.5">
+                    <div className="inline-flex items-center gap-1.5 text-xs font-bold text-sky-300">
+                        <Sparkles className="w-3.5 h-3.5" />
+                        ¿Muy atascado? Consulta al Mentor IA
+                    </div>
+                    <p className="text-[11px] text-slate-300 leading-snug">
+                        Asistente guiado de 4 niveles en Gemini para destrabarte sin revelar la flag.
+                    </p>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                    <button
+                        type="button"
+                        onClick={() => void handleCopyMentorPrompt()}
+                        title="Copiar mensaje inicial con el ID del reto"
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-sky-400/35 bg-black/70 text-[11px] font-bold text-sky-200 hover:bg-sky-500/15 transition-colors"
+                    >
+                        {copiedPrompt ? (
+                            <>
+                                <Check className="w-3 h-3 text-[#00ff41]" /> Copiado
+                            </>
+                        ) : (
+                            <>
+                                <Copy className="w-3 h-3" /> Copiar reto
+                            </>
+                        )}
+                    </button>
+                    <a
+                        href={SITE_CONFIG.ctfMentorUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-sky-500 text-black text-[11px] font-black hover:bg-sky-400 transition-colors"
+                    >
+                        Abrir Mentor IA
+                        <ExternalLink className="w-3 h-3" />
+                    </a>
+                </div>
+            </div>
 
             {/* Post-Solve Defensive Remediation Card */}
             {challenge.remediation ? (

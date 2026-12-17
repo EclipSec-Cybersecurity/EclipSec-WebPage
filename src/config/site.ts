@@ -17,6 +17,9 @@ export const SITE_CONFIG = {
         import.meta.env.VITE_QUOTE_ENDPOINT || import.meta.env.VITE_FORMSPREE_ENDPOINT || '',
     /** Backend API URL (e.g. Railway) - falls back to same-origin /api if empty */
     apiUrl: ((import.meta.env.VITE_API_URL || (import.meta.env as Record<string, string | undefined>).NEXT_PUBLIC_API_URL || '') as string).replace(/\/+$/, ''),
+    /** Gemini Gem URL for the EclipSec CTF Academy AI Mentor */
+    ctfMentorUrl:
+        'https://gemini.google.com/customize/skills/d/10yWR81Fs3r7XwvxjuzA3z4e8hopYRbP_?usp=sharing',
 } as const;
 
 export const SOCIAL_LINKS = {

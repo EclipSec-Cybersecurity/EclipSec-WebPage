@@ -30,8 +30,9 @@ import {
     Home,
     Shield,
     Calendar,
+    Sparkles,
 } from 'lucide-react';
-import { NAV_ROUTES } from '../config/site';
+import { NAV_ROUTES, SITE_CONFIG } from '../config/site';
 import { getAcademyState, logoutAcademy } from '../lib/ctfAcademy';
 import {
     CLI_INSTALLERS,
@@ -509,6 +510,15 @@ const CTFLobby = () => {
                         >
                             <Trophy className="w-3.5 h-3.5" /> Ranking
                         </Link>
+
+                        <a
+                            href={SITE_CONFIG.ctfMentorUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="flex items-center gap-1.5 px-3 py-1.5 border border-sky-400/45 bg-sky-500/10 rounded-lg text-xs font-bold text-sky-300 hover:bg-sky-500/20 transition-all"
+                        >
+                            <Sparkles className="w-3.5 h-3.5" /> Mentor IA
+                        </a>
 
                         {currentUser && (
                             <>
